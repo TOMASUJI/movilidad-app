@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { prepararBaseDatosPruebas, type BaseDatosPruebas } from '../support/base-datos-pruebas.js';
 import { crearSesion, crearUsuario, vaciarBaseDatos } from '../support/datos-pruebas.js';
 import { VehiculosService } from '../../src/vehiculos/application/vehiculos.service.js';
-import { UserNotLoggedInException, NoVehiclesRegisteredException } from '../../src/usuarios/domain/excepciones.js';
+import { UserNotLoggedInException, NoVehiclesRegisteredException } from '../../src/vehiculos/domain/excepciones.js';
 
 
 describe('HU12 · Listar vehículos', () => {
