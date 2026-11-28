@@ -1,48 +1,47 @@
-import { randomUUID } from "node:crypto";
-import { TipoMotor } from "../../generated/prisma/enums.js";
-import { Vehiculo } from "../domain/vehiculo.js";
-import { VehiculoRepository } from "./ports/vehiculo.repository.js";
-import { CarModelMissingException, FuelConsumptionInvalidException, LicensePlateInvalidException } from "../domain/excepciones.js";
 
 
+// ###### BLOQUE 1 ######
+// Imports
+
+import type { CambiosVehiculo, DatosVehiculo, Vehiculo } from '../domain/vehiculo.js';
+import type { VehiculoRepository } from './ports/vehiculo.repository.js';
+import type { SesionService } from '../../usuarios/application/sesion.service.js';
+import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js';
+
+
+// ###### BLOQUE 2 ###### La clase
 export class VehiculosService {
-  private repositorio: VehiculoRepository;
+  constructor(
+    private readonly vehiculos: VehiculoRepository,   // Para guardar y leer vehículos
+    private readonly sesion: SesionService,           // El "portero": quién es el usuario de un token
+    private readonly procesos: RegistroProcesos,      // Para no borrar ni modificar un vehículo en uso (HU13, HU14)
+  ) {}
 
-  constructor(repositorio: VehiculoRepository){
-    this.repositorio = repositorio
+  // ###### BLOQUE 3 ###### Casos de uso (cada historia implementa el suyo)
+
+  // HU11: da de alta un vehículo del usuario logueado
+  async darAlta(token: string, datos: DatosVehiculo): Promise<Vehiculo> {
+    throw new Error('No implementado (HU11)');
   }
 
-  public async darAlta(matricula: string, idUsuario: string, marca: string, modelo: string,
-    motor: string, tipoCombustible: TipoMotor, consumo: number, favorito: boolean = false,) : Promise<Vehiculo>{
-      if (! this.esMatriculaValida(matricula) ){
-        throw new LicensePlateInvalidException();
-      }
+  // HU12: lista los vehículos del usuario logueado (favoritos primero)
+  async listar(token: string): Promise<Vehiculo[]> {
+    throw new Error('No implementado (HU12)');
+  }
 
-      if (! this.esConsumoValido(consumo)){
-          throw new FuelConsumptionInvalidException();
-      }
+  // HU13: elimina un vehículo del usuario logueado si no está en uso
+  async eliminarVehiculo(token: string, idVehiculo: string): Promise<void> {
+    throw new Error('No implementado (HU13)');
+  }
 
-      if (! this.esMarcaOModeloValido(marca, modelo) ){
-        throw new CarModelMissingException();
-      }
+  // HU14: modifica los datos de un vehículo del usuario logueado
+  async modificarVehiculo(token: string, idVehiculo: string, cambios: CambiosVehiculo): Promise<Vehiculo> {
+    throw new Error('No implementado (HU14)');
+  }
 
-      const vehiculo = new Vehiculo(randomUUID() ,matricula, idUsuario, marca, modelo, motor, tipoCombustible, consumo, favorito );
-      return this.repositorio.guardar(idUsuario, vehiculo);
-    }
+  // HU26: marca un vehículo del usuario logueado como favorito
+  async marcarFavorito(token: string, idVehiculo: string): Promise<Vehiculo> {
+    throw new Error('No implementado (HU26)');
+  }
 
-    private esMatriculaValida(matricula: string) : boolean {
-      return /^\d{4}[BCDFGHJKLMNPRSTVWXYZ]{3}$/.test(matricula);
-    }
-
-    private esConsumoValido(consumo: number) : boolean{
-      return consumo > 0;
-    }
-
-    private esMarcaOModeloValido(marca: string, modelo: string) : boolean {
-      return (this.tieneTexto(marca) && this.tieneTexto(modelo));
-    }
-
-    private tieneTexto(valor: string | null | undefined): boolean {
-      return valor != null && valor.trim() !== '';
-    }
 }

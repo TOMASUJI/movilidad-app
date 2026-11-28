@@ -1,46 +1,37 @@
-import type { PrismaClient } from "../../generated/prisma/client.js";
+// Adaptador del puerto VehiculoRepository: guarda y lee vehículos en PostgreSQL usando Prisma.
+// De momento es un ESQUELETO: cada historia implementará el método que necesite (ATDD).
+
+import type { PrismaClient } from '../../generated/prisma/client.js';
 import { VehiculoRepository } from "../application/ports/vehiculo.repository.js";
-import { CarAlreadyAddedException } from "../domain/excepciones.js";
-import { Vehiculo } from "../domain/vehiculo.js";
+import { DatosVehiculo, Vehiculo } from "../domain/vehiculo.js";
 
-export class PrismaVehiculoRepository implements VehiculoRepository {
-  private readonly prisma: PrismaClient;
+export class PrismaVehiculoRepository implements VehiculoRepository{
 
-  constructor(prisma: PrismaClient) {
-    this.prisma = prisma;
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async guardar(idUsuario: string, datos: DatosVehiculo): Promise<Vehiculo> {
+    throw new Error('No implementado (HU11)');
   }
 
-  async guardar(idUsuario: string, datos: Vehiculo): Promise<Vehiculo> {
-    const existe = await this.existeMatriculaDeUsuario(idUsuario, datos.matricula);
-    if (!existe ){
-       const creado =  await this.prisma.vehiculo.create({
-      data: {
-        id: datos.id,
-        matricula: datos.matricula,
-        idUsuario: datos.idUsuario,
-        nombre: datos.marca + "," + datos.modelo,
-        motor: datos.motor,
-        tipoMotor: datos.tipoCombustible,
-        consumo: datos.consumo,
-        favorito: datos.favorito,
-      }
-    });
-    return new Vehiculo(
-      creado.id, creado.matricula, creado.idUsuario, creado.nombre.split(',')[0], creado.nombre.split(',')[1],
-      creado.motor, creado.tipoMotor, creado.consumo, creado.favorito,
-    );
-
-
-    } else {
-      throw new CarAlreadyAddedException();
-    }
-
-
+  async buscarPorMatricula(idUsuario: string, matricula: string): Promise<Vehiculo | null> {
+    throw new Error('No implementado (HU11)');
   }
 
-   private async existeMatriculaDeUsuario(idUsuario: string, matricula: string): Promise<boolean>{
-    const cantidad = await this.prisma.vehiculo.count({where:{idUsuario, matricula} });
-
-    return cantidad > 0;
+  async listarDeUsuario(idUsuario: string): Promise<Vehiculo[]> {
+    throw new Error('No implementado (HU12)');
   }
+
+  async buscarPorId(id: string): Promise<Vehiculo | null> {
+    throw new Error('No implementado (HU13)');
+  }
+
+  async actualizar(vehiculo: Vehiculo): Promise<Vehiculo> {
+    throw new Error('No implementado (HU14)');
+  }
+
+  async eliminar(id: string): Promise<void> {
+    throw new Error('No implementado (HU13)');
+  }
+
+
 }
