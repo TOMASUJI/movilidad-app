@@ -1,21 +1,36 @@
+// Adaptador del puerto VehiculoRepository: guarda y lee vehículos en PostgreSQL usando Prisma.
+// De momento es un ESQUELETO: cada historia implementará el método que necesite (ATDD).
+
+import type { PrismaClient } from '../../generated/prisma/client.js';
 import { VehiculoRepository } from "../application/ports/vehiculo.repository.js";
-import { Vehiculo } from "../domain/vehiculo.js";
+import { DatosVehiculo, Vehiculo } from "../domain/vehiculo.js";
 
 export class PrismaVehiculoRepository implements VehiculoRepository{
-  guardar(idUsuario: string, vehiculo: Vehiculo): Promise<Vehiculo> {
-    throw new Error("Method not implemented.");
+
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async guardar(idUsuario: string, datos: DatosVehiculo): Promise<Vehiculo> {
+    throw new Error('No implementado (HU11)');
   }
-  listar(idUsuario: string): Promise<Vehiculo[]> {
-    throw new Error("Method not implemented.");
+
+  async buscarPorMatricula(idUsuario: string, matricula: string): Promise<Vehiculo | null> {
+    throw new Error('No implementado (HU11)');
   }
-  eliminarVehiculo(idVehiculo: string, idUsuario: string): Promise<boolean> {
-    throw new Error("Method not implemented.");
+
+  async listarDeUsuario(idUsuario: string): Promise<Vehiculo[]> {
+    throw new Error('No implementado (HU12)');
   }
-  modificarVehiculo(idVehiculo: string, usuarioId: string, cambios: Partial<{ modelo: string; motor: string; combustible: string; consumo: number; matricula: string; }>): Promise<Vehiculo> {
-    throw new Error("Method not implemented.");
+
+  async buscarPorId(id: string): Promise<Vehiculo | null> {
+    throw new Error('No implementado (HU13)');
   }
-  marcarFavorito(token: string, idVehiculo: string): Promise<Vehiculo> {
-    throw new Error("Method not implemented.");
+
+  async actualizar(vehiculo: Vehiculo): Promise<Vehiculo> {
+    throw new Error('No implementado (HU14)');
+  }
+
+  async eliminar(id: string): Promise<void> {
+    throw new Error('No implementado (HU13)');
   }
 
 

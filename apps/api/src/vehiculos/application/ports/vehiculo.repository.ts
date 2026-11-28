@@ -1,26 +1,23 @@
-import { Vehiculo } from "../../domain/vehiculo.js";
+// Puerto (interfaz) para guardar y leer vehículos.
+// Dice QUÉ se puede hacer con los vehículos; CÓMO (Prisma + PostgreSQL) lo decide su adaptador.
+// No sabe nada de sesiones ni tokens: eso lo resuelve el servicio antes de llamarlo.
+
+import type { DatosVehiculo, Vehiculo } from "../../domain/vehiculo.js";
 
 export interface VehiculoRepository {
    // HU11 · alta
-  guardar(idUsuario: string, vehiculo: Vehiculo): Promise<Vehiculo>;
+  guardar(idUsuario: string, datos: DatosVehiculo): Promise<Vehiculo>;
+
+  buscarPorMatricula(idUsuario: string, matricula: string): Promise<Vehiculo | null>;
 
   // HU12 · listar
-  listar(idUsuario: string): Promise<Vehiculo[]>;
+  listarDeUsuario(idUsuario: string): Promise<Vehiculo[]>;
 
-  // HU13 · eliminar
-  eliminarVehiculo(idVehiculo: string, idUsuario: string ): Promise<boolean>;
+  buscarPorId(id: string): Promise<Vehiculo | null>;
 
-  // HU14 · modificar
-  modificarVehiculo(idVehiculo: string, usuarioId: string,
-    cambios: Partial<{
-    modelo: string;
-    motor: string;
-    combustible: string;
-    consumo: number;
-    matricula: string;}>): Promise<Vehiculo>;
+  actualizar(vehiculo: Vehiculo): Promise<Vehiculo>;
 
-  //HU26 - marcar favorito
-  marcarFavorito(token: string, idVehiculo: string): Promise<Vehiculo>;
+  eliminar(id: string): Promise<void>;
 
 }
 
