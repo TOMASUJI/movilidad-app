@@ -52,7 +52,7 @@ interface DatosVehiculoPrueba {
   motor: string;
   tipoMotor: TipoMotor;
   consumo: number;
-  favorito: boolean;
+  favorito?: boolean; // Opcional: si no se indica, no es favorito
 }
 
 // Mete un vehículo en la tabla "vehiculos" para ese usuario y lo devuelve (con su id)
@@ -70,7 +70,7 @@ export async function crearVehiculo(
       motor: datos.motor,
       tipoMotor: datos.tipoMotor,
       consumo: datos.consumo,
-      favorito: datos.favorito,
+      favorito: datos.favorito ?? false,
     },
   });
 }
