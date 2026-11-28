@@ -15,24 +15,26 @@ export class PrismaUsuarioRepository implements UsuarioRepository{
   constructor(private readonly prisma: PrismaClient){}               // Recibe la conexión ya abierta
 
   // ###### BLOQUE 3 ######
-  async guardar (correo: string, contrasenaCifrada: string): Promise<Usuario> {
-    throw new Error('No implementado (HU01)');
+  async guardar(correo: string, contrasenaCifrada: string): Promise<Usuario> {
+    return this.prisma.usuario.create({
+      data: { correo, contrasenaCifrada },   // id, nombre, teléfono… los pone la base de datos
+    });
   }
 
   async buscarPorCorreo(correo: string): Promise<Usuario | null> {
-    throw new Error('No implementado (HU01)');
+    return this.prisma.usuario.findUnique({ where: { correo } });
   }
 
   async buscarPorId(id: string): Promise<Usuario | null> {
-    throw new Error('No implementado (HU02)');
+    return this.prisma.usuario.findUnique({ where: { id } });
   }
 
   async actualizar(usuario: Usuario): Promise<Usuario>{
     throw new Error('No implementado (HU03)');
   }
 
-  async eliminar (id: string): Promise<void>{
-    throw new Error('No implementado (HU05)');
+  async eliminar(id: string): Promise<void>{
+    await this.prisma.usuario.delete({ where: { id } });
   }
 }
 
