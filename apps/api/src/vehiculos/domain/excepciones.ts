@@ -1,10 +1,5 @@
-
-export class UserNotLoggedInException extends Error {
-  constructor(){
-    super('El usuario no ha iniciado la sesión aún.');
-    this.name = "UserNotLoggedInException";
-  }
-}
+// Excepciones del dominio de vehículos (HU11-HU14 y HU26).
+// Están todas aquí, en la base común, para que cada rama de historia no tenga que añadir las suyas.
 
 export class CarAlreadyAddedException extends Error {
   constructor(){
@@ -63,16 +58,17 @@ export class LicensePlateChangeException extends Error {
   }
 }
 
-export class ConsumptionInvalidException extends Error {
-  constructor(){
-    super('El consumo no puede ser negativo ni cero.');
-    this.name = "ConsumptionInvalidException";
-  }
-}
-
 export class EngineTypeInvalidException extends Error {
   constructor(){
     super('Ese tipo de combustible no existe.');
-    this.name = "VehicleInSavedRouteException";
+    this.name = "EngineTypeInvalidException";
   }
 }
+
+export class FavoriteLimitExceededException extends Error {
+  constructor(){
+    super('No se pueden marcar más de cinco vehículos como favoritos.');
+    this.name = "FavoriteLimitExceededException";
+  }
+}
+
