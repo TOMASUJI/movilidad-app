@@ -1,101 +1,157 @@
 // Prueba de aceptación de la HU13 · Eliminar vehículo
+
+// ###### BLOQUE 1 ###### Imports
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { prepararBaseDatosPruebas, type BaseDatosPruebas } from '../support/base-datos-pruebas.js';
-import { crearSesion, crearUsuario, vaciarBaseDatos } from '../support/datos-pruebas.js';
+import {
+  prepararBaseDatosPruebas,
+  type BaseDatosPruebas,
+} from '../support/base-datos-pruebas.js';
+import {
+  crearSesion,
+  crearUsuario,
+  crearVehiculo,
+  vaciarBaseDatos,
+} from '../support/datos-pruebas.js';
 import { VehiculosService } from '../../src/vehiculos/application/vehiculos.service.js';
-import { VehicleCurrentlyUsingException } from '../../src/vehiculos/domain/excepciones.js';
+import { PrismaVehiculoRepository } from '../../src/vehiculos/infrastructure/prisma-vehiculo.repository.js';
+import { SesionService } from '../../src/usuarios/application/sesion.service.js';
+import { PrismaUsuarioRepository } from '../../src/usuarios/infrastructure/prisma-usuario.repository.js';
+import { PrismaSesionRepository } from '../../src/usuarios/infrastructure/prisma-sesion.repository.js';
+import { Argon2Cifrador } from '../../src/usuarios/infrastructure/argon2-cifrador.js';
 import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memoria-registro-procesos.js';
+import { NotLoggedInUserException } from '../../src/usuarios/domain/excepciones.js';
+import { VehicleCurrentlyUsingException } from '../../src/vehiculos/domain/excepciones.js';
+import type { DatosVehiculo } from '../../src/vehiculos/domain/vehiculo.js';
 
+describe('HU13 · Eliminar vehículo', () => {
+  // ###### BLOQUE 2 ###### Preparación
+  let bd: BaseDatosPruebas;
+  let servicio: VehiculosService;
+  let procesos: MemoriaRegistroProcesos; // Fuera del beforeEach: EI13.1 lo usa para simular un vehículo en uso
 
-describe('HU13 · Eliminar vehiculo', () => {
-    let bd: BaseDatosPruebas;
-    let servicio: VehiculosService;
-    let registro: MemoriaRegistroProcesos;
-    beforeAll(async () => {
-      bd = await prepararBaseDatosPruebas(); // Conecta con la base de datos de pruebas
-      registro = new MemoriaRegistroProcesos();
-      servicio = new VehiculosService();
-      });
+  beforeAll(async () => {
+    bd = await prepararBaseDatosPruebas();
+  });
 
-      beforeEach(() => vaciarBaseDatos(bd.prisma)); // Cada prueba empieza con las tablas vacías
-      afterAll(() => bd.cerrar());
+  beforeEach(async () => {
+    await vaciarBaseDatos(bd.prisma);
+    procesos = new MemoriaRegistroProcesos();
+    const sesion = new SesionService(
+      new PrismaUsuarioRepository(bd.prisma),
+      new PrismaSesionRepository(bd.prisma),
+      new Argon2Cifrador(),
+      procesos,
+    );
+    servicio = new VehiculosService(
+      new PrismaVehiculoRepository(bd.prisma),
+      sesion,
+      procesos,
+    );
+  });
 
-      it('EV13.1, · un usuario un usuario con sesión elimina un vehículo que no está en uso', async () => {
-        // GIVEN: un usuario (ana@gmail.com) con la sesión iniciada y lista de mis vehículos es ["Toyota Yaris", "Volkswagen Polo"]
-        const usuario = await crearUsuario(bd.prisma, { correo: 'ana@gmail.com'});
-        const token = await crearSesion(bd.prisma, usuario.id);
+  afterAll(() => bd.cerrar());
 
-        await servicio.darAlta('1234QWR', usuario.id,'Toyota', 'Toyota Yaris','1,5 L híbrido', 'HIBRIDO', 6.0 );
-        await servicio.darAlta('5678TYP', usuario.id,'Volkswagen','Volkswagen Polo','1,0L Gasolina', 'GASOLINA', 5.2 );
+  // ###### BLOQUE 3 ###### Datos de ejemplo y ayuda
+  const yaris: DatosVehiculo = {
+    matricula: '1234DWR',
+    marca: 'Toyota',
+    modelo: 'Toyota Yaris',
+    motor: '1,5 L híbrido',
+    tipoMotor: 'HIBRIDO',
+    consumo: 6.0,
+  };
+  const polo: DatosVehiculo = {
+    matricula: '5678TYP',
+    marca: 'Volkswagen',
+    modelo: 'Volkswagen Polo',
+    motor: '1,0 L gasolina',
+    tipoMotor: 'GASOLINA',
+    consumo: 5.2,
+  };
 
-        // WHEN: elimina el vehiculo (modelo:'Toyota Yaris', matricula:'1234QWR', motor:'1,5L Hibrido', consumo:'6,0')
-        const vehiculo = await servicio.eliminarVehiculo('1234QWR', token);
+  // Lee de la base de datos los vehículos guardados de un usuario (para los THEN)
+  const vehiculosDe = (idUsuario: string) =>
+    bd.prisma.vehiculo.findMany({ where: { idUsuario } });
 
-        // THEN: el sistema elimina ese coche y la lista se queda = ["Volkswagen Polo"]
-        const vehiculosRestantes = await servicio.listar(usuario.id);
+  // ###### BLOQUE 4 ###### Escenarios válidos
+  it('EV13.1 · un usuario con sesión elimina un vehículo que no está en uso', async () => {
+    // GIVEN: ana@gmail.com con la sesión iniciada y vehículos = ["Toyota Yaris", "Volkswagen Polo"]
+    const usuario = await crearUsuario(bd.prisma, { correo: 'ana@gmail.com' });
+    const token = await crearSesion(bd.prisma, usuario.id);
+    const vehYaris = await crearVehiculo(bd.prisma, usuario.id, yaris);
+    await crearVehiculo(bd.prisma, usuario.id, polo);
 
-        expect(vehiculosRestantes).toHaveLength(1);
-        expect(vehiculosRestantes[0].matricula).toBe('5678TYP');
-        expect(vehiculosRestantes[0].modelo).toBe('Volkswagen Polo');
-      });
+    // WHEN: elimina el Toyota Yaris
+    await servicio.eliminarVehiculo(token, vehYaris.id);
 
-      it('EV13.2 · un usuario con sesión elimina su único vehículo', async () => {
-        // GIVEN: ana@gmail.com con la sesión iniciada y un único vehículo ["Toyota Yaris"]
-        const usuario = await crearUsuario(bd.prisma, { correo: 'ana@gmail.com' });
-        const token = await crearSesion(bd.prisma, usuario.id);
+    // THEN: solo le queda el Volkswagen Polo
+    const restantes = await vehiculosDe(usuario.id);
+    expect(restantes).toHaveLength(1);
+    expect(restantes[0].matricula).toBe(polo.matricula);
+  });
 
-        const veh = await servicio.darAlta('1234QWR', usuario.id, 'Toyota', 'Toyota Yaris','1,5 L híbrido', 'HIBRIDO', 6.0 );
+  it('EV13.2 · un usuario con sesión elimina su único vehículo', async () => {
+    // GIVEN: ana@gmail.com con la sesión iniciada y un único vehículo ["Toyota Yaris"]
+    const usuario = await crearUsuario(bd.prisma, { correo: 'ana@gmail.com' });
+    const token = await crearSesion(bd.prisma, usuario.id);
+    const vehYaris = await crearVehiculo(bd.prisma, usuario.id, yaris);
 
-        // WHEN: elimina el vehículo (matrícula: '1234QWR')
-        await servicio.eliminarVehiculo(veh.id, usuario.id);
+    // WHEN: elimina el Toyota Yaris
+    await servicio.eliminarVehiculo(token, vehYaris.id);
 
-        // THEN: el sistema lo elimina y el usuario se queda sin vehículos
-        // (se comprueba con Prisma porque listar una lista vacía puede lanzar excepción)
-        const total = await servicio.listar(usuario.id);
-        expect(total).toBe(0);
-      });
+    // THEN: se queda sin vehículos
+    expect(await vehiculosDe(usuario.id)).toHaveLength(0);
+  });
 
-      it('EV13.3 · un usuario con sesión elimina un vehículo favorito', async () => {
-        // GIVEN: ana@gmail.com con dos vehículos y "Toyota Yaris" marcado como favorito
-        const usuario = await crearUsuario(bd.prisma, { correo: 'ana@gmail.com' });
-        const token = await crearSesion(bd.prisma, usuario.id);
-
-        const vehUno = await servicio.darAlta('1234QWR', usuario.id, 'Toyota', 'Toyota Yaris','1,5 L híbrido', 'HIBRIDO', 6.0, true);
-        const vehDos = await servicio.darAlta('5678TYP', usuario.id, 'Volkswagen', 'Volkswagen Polo', '1,0 L gasolina', 'GASOLINA', 5.2);
-
-        // WHEN: elimina el vehículo favorito
-        await servicio.eliminarVehiculo(vehUno.id, usuario.id);
-
-        // THEN: el sistema lo elimina y la lista se queda = ["Volkswagen Polo"]
-        const vehiculosRestantes = await servicio.listar(usuario.id);
-
-        expect(vehiculosRestantes).toHaveLength(1);
-        expect(vehiculosRestantes[0].matricula).toBe('5678TYP');
-        expect(vehiculosRestantes[0].modelo).toBe('Volkswagen Polo');
-      });
-
-      it('EI13.1 · Inválido: el sistema no permite eliminar un vehículo si está en uso en un cálculo', async () => {
-        // GIVEN: usuario con sesión iniciada, 2 vehículos registrados y el "Toyota Yaris" está en un proceso activo
-        const usuario = await crearUsuario(bd.prisma, { correo: 'ana@gmail.com' });
-        const token = await crearSesion(bd.prisma, usuario.id);
-
-
-
-        const vehUno = await servicio.darAlta('1234QWR', usuario.id, 'Toyota', 'Toyota Yaris','1,5 L híbrido', 'HIBRIDO', 6.0 );
-        await servicio.darAlta('5678TYP', usuario.id, 'Volkswagen', 'Volkswagen Polo', '1,0 L gasolina', 'GASOLINA', 5.2);
-
-
-        // Simulamos proceso activo con 'Toyota Yaris' en uso
-        const idProceso = await registro.iniciar(usuario.id, vehUno.id);
-
-        // WHEN: usuario quiere eliminar el coche "Toyota Yaris"
-        // THEN: el sistema lanza la excepción "VehicleCurrentlyUsingException" y no le deja eliminar
-        await expect(servicio.eliminarVehiculo(vehUno.id, usuario.id))
-            .rejects
-            .toThrow(VehicleCurrentlyUsingException);
-
-        // THEN: la lista de vehículos sigue siendo la misma = ["Toyota Yaris", "Volkswagen Polo"]
-        const vehiculosRestantes = await servicio.listar(usuario.id);
-        expect(vehiculosRestantes).toHaveLength(2);
+  it('EV13.3 · un usuario con sesión elimina un vehículo favorito', async () => {
+    // GIVEN: ana@gmail.com con la sesión iniciada, el Toyota Yaris (favorito) y el Volkswagen Polo
+    const usuario = await crearUsuario(bd.prisma, { correo: 'ana@gmail.com' });
+    const token = await crearSesion(bd.prisma, usuario.id);
+    const vehYaris = await crearVehiculo(bd.prisma, usuario.id, {
+      ...yaris,
+      favorito: true,
     });
+    await crearVehiculo(bd.prisma, usuario.id, polo);
+
+    // WHEN: elimina el Toyota Yaris
+    await servicio.eliminarVehiculo(token, vehYaris.id);
+
+    // THEN: solo le queda el Volkswagen Polo
+    const restantes = await vehiculosDe(usuario.id);
+    expect(restantes).toHaveLength(1);
+    expect(restantes[0].matricula).toBe(polo.matricula);
+  });
+
+  // ###### BLOQUE 5 ###### Escenarios inválidos
+  it('EI13.1 · Inválido: el sistema no permite eliminar un vehículo si está en uso en un cálculo', async () => {
+    // GIVEN: ana@gmail.com con la sesión iniciada, vehículos = ["Toyota Yaris", "Volkswagen Polo"]
+    //        y el Toyota Yaris en uso en un proceso activo
+    const usuario = await crearUsuario(bd.prisma, { correo: 'ana@gmail.com' });
+    const token = await crearSesion(bd.prisma, usuario.id);
+    const vehYaris = await crearVehiculo(bd.prisma, usuario.id, yaris);
+    await crearVehiculo(bd.prisma, usuario.id, polo);
+    await procesos.iniciar(usuario.id, vehYaris.id);
+
+    // WHEN + THEN: eliminar el Toyota Yaris lanza VehicleCurrentlyUsingException...
+    await expect(servicio.eliminarVehiculo(token, vehYaris.id)).rejects.toThrow(
+      VehicleCurrentlyUsingException,
+    );
+
+    // ...y sigue teniendo los dos vehículos
+    expect(await vehiculosDe(usuario.id)).toHaveLength(2);
+  });
+
+  it('EI13.2 · sin la sesión iniciada, NotLoggedInUserException', async () => {
+    // GIVEN: ana@gmail.com tiene el Toyota Yaris pero no tiene la sesión iniciada
+    const usuario = await crearUsuario(bd.prisma, { correo: 'ana@gmail.com' });
+    const vehYaris = await crearVehiculo(bd.prisma, usuario.id, yaris);
+
+    // WHEN + THEN: eliminarlo con un token que no es de ninguna sesión lanza la excepción...
+    await expect(
+      servicio.eliminarVehiculo('token-sin-sesion', vehYaris.id),
+    ).rejects.toThrow(NotLoggedInUserException);
+
+    // ...y el vehículo sigue ahí
+    expect(await vehiculosDe(usuario.id)).toHaveLength(1);
+  });
 });
