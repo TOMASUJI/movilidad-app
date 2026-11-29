@@ -22,6 +22,7 @@ import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memor
 import { NotLoggedInUserException } from '../../src/usuarios/domain/excepciones.js';
 import {
   CarAlreadyAddedException,
+  CarBrandMissingException,
   CarModelMissingException,
   FuelConsumptionInvalidException,
   LicensePlateInvalidException,
@@ -204,7 +205,7 @@ describe('HU11 · Alta de vehículo', () => {
     expect(await vehiculosDe(usuario.id)).toHaveLength(0);
   });
 
-  it('EI11.4 · marca o modelo vacío', async () => {
+  it('EI11.4 ·  modelo vacío', async () => {
     // GIVEN: ana@gmail.com con la sesión iniciada y sin vehículos
     const usuario = await crearUsuario(bd.prisma, { correo: 'ana@gmail.com' });
     const token = await crearSesion(bd.prisma, usuario.id);
@@ -217,7 +218,20 @@ describe('HU11 · Alta de vehículo', () => {
     expect(await vehiculosDe(usuario.id)).toHaveLength(0);
   });
 
-  it('EI11.5 · misma matrícula con datos distintos', async () => {
+  it('EI11.5 · marca vacío', async () => {
+    // GIVEN: ana@gmail.com con la sesión iniciada y sin vehículos
+    const usuario = await crearUsuario(bd.prisma, { correo: 'ana@gmail.com' });
+    const token = await crearSesion(bd.prisma, usuario.id);
+
+    // WHEN + THEN: un modelo vacío lanza CarModelMissingException...
+    await expect(servicio.darAlta(token, { ...yaris, marca: '' }))
+      .rejects.toThrow(CarBrandMissingException);
+
+    // ...y no se ha guardado nada
+    expect(await vehiculosDe(usuario.id)).toHaveLength(0);
+  });
+
+  it('EI11.6 · misma matrícula con datos distintos', async () => {
     // GIVEN: ana@gmail.com con la sesión iniciada y el Toyota Yaris 1234DWR registrado
     const usuario = await crearUsuario(bd.prisma, { correo: 'ana@gmail.com' });
     const token = await crearSesion(bd.prisma, usuario.id);
@@ -233,7 +247,7 @@ describe('HU11 · Alta de vehículo', () => {
     expect(guardados[0]).toMatchObject(yaris);
   });
 
-  it('EI11.6 · sin la sesión iniciada, NotLoggedInUserException', async () => {
+  it('EI11.7 · sin la sesión iniciada, NotLoggedInUserException', async () => {
     // GIVEN: nadie tiene la sesión iniciada
     // WHEN + THEN: dar de alta con un token que no es de ninguna sesión lanza la excepción...
     await expect(servicio.darAlta('token-sin-sesion', yaris))
