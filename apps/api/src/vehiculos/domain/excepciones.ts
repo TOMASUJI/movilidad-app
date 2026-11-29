@@ -30,6 +30,13 @@ export class CarModelMissingException extends Error {
   }
 }
 
+export class CarBrandMissingException extends Error {
+  constructor(){
+    super('No se ha insertado la marca del coche.');
+    this.name = "CarBrandMissingException";
+  }
+}
+
 export class NoVehiclesRegisteredException extends Error {
   constructor(){
     super('No existen vehiculos guardados.');
