@@ -11,8 +11,10 @@ import type { SesionRepository } from '../application/ports/sesion.repository.js
 export class PrismaSesionRepository implements SesionRepository {
   constructor(private readonly prisma: PrismaClient) {}       // Recibe la conexión ya abierta
 
-  async guardar(sesion: Sesion): Promise<Sesion>{
-    throw new Error('No implementado (HU02)');                  // HU02: al iniciar sesión, se crea
+  async guardar(sesion: Sesion): Promise<Sesion> {
+    return this.prisma.sesion.create({                        // Al guardar la sesion se crea 
+      data: sesion,
+    });
   }
   async buscarPorToken(token: string): Promise<Sesion | null>{  // ¿Esta "pulsera" es válida? (HU03, HU04, HU05, vehículos)
     return this.prisma.sesion.findUnique({ where: { token } });
