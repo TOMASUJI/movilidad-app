@@ -16,6 +16,6 @@ export class Argon2Cifrador implements CifradorContrasenas {
   }
 
   async comprobar(contrasena: string, cifrada: string): Promise<boolean> {
-    throw new Error('No implementado (HU02)');           // Al iniciar sesión se compara con la huella guardada
+    return argon2.verify(cifrada, contrasena);
   }
 }
