@@ -17,3 +17,10 @@ export class InProgressProcessException extends Error {
     this.name = 'InProgressProcessException';
   }
 }
+// Se lanza al registrarse con un correo que ya está registrado (HU01)
+export class UserExistsAlreadyException extends Error {
+  constructor() {
+    super('Ya existe un usuario con ese correo');
+    this.name = 'UserExistsAlreadyException';
+  }
+}
