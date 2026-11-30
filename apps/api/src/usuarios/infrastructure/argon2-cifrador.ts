@@ -1,5 +1,4 @@
 // Adaptador del puerto CifradorContrasenas: calcula y comprueba huellas (hash) de contraseñas con argon2.
-// De momento es un ESQUELETO: la librería argon2 se instalará en la HU01, cuando se implemente.
 
 import * as argon2 from 'argon2';      // La librería que calcula la huella
 
