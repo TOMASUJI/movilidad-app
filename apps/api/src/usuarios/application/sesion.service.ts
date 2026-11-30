@@ -7,7 +7,7 @@ import type { CifradorContrasenas } from './ports/cifrador-contrasenas.js';
 import type { SesionRepository } from './ports/sesion.repository.js';
 import type { UsuarioRepository } from './ports/usuario.repository.js';
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js'; // Para saber si hay procesos en marcha (HU04)
-import { NotLoggedInUserException } from '../domain/excepciones.js';
+import { NotLoggedInUserException, InProgressProcessException } from '../domain/excepciones.js';
 
 export class SesionService {
   constructor(
@@ -27,7 +27,10 @@ export class SesionService {
   // HU04: borra la sesión de ese token; si no existe, NotLoggedInUserException;
   //       si el usuario tiene un proceso en marcha, InProgressProcessException
   async cerrarSesion(token: string): Promise<void> {
-    await this.usuarioDeSesion(token);
+    const usuario = await this.usuarioDeSesion(token);   // 1. ¿token válido? → NotLoggedInUserException
+    if (await this.procesos.hayProcesoActivo(usuario.id)) {  // 2. ¿tiene un proceso en marcha?
+      throw new InProgressProcessException();
+    }
     await this.sesiones.eliminar(token);
   }
 
