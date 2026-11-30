@@ -27,7 +27,8 @@ export class SesionService {
   // HU04: borra la sesión de ese token; si no existe, NotLoggedInUserException;
   //       si el usuario tiene un proceso en marcha, InProgressProcessException
   async cerrarSesion(token: string): Promise<void> {
-    throw new Error('No implementado (HU04)');
+    await this.usuarioDeSesion(token);
+    await this.sesiones.eliminar(token);
   }
 
   // El "portero": devuelve el usuario de la sesión; si el token no es válido, NotLoggedInUserException
