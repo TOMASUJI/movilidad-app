@@ -7,6 +7,7 @@ import type { CambiosVehiculo, DatosVehiculo, Vehiculo } from '../domain/vehicul
 import type { VehiculoRepository } from './ports/vehiculo.repository.js';
 import type { SesionService } from '../../usuarios/application/sesion.service.js';
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js';
+import { NoVehiclesRegisteredException } from '../domain/excepciones.js';
 
 
 // ###### BLOQUE 2 ###### La clase
@@ -26,7 +27,17 @@ export class VehiculosService {
 
   // HU12: lista los vehículos del usuario logueado (favoritos primero)
   async listar(token: string): Promise<Vehiculo[]> {
-    throw new Error('No implementado (HU12)');
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const idUsuario = usuario.id;
+
+    // Nos devuelve la lista de los vehiculos que tiene registrado el usuario
+    const vehiculos = await this.vehiculos.listarDeUsuario(idUsuario);
+
+    // Comprovamos que el usuario tenga vehiculos registrados
+    if (vehiculos.length == 0){
+      throw new NoVehiclesRegisteredException();
+    }
+    return vehiculos;
   }
 
   // HU13: elimina un vehículo del usuario logueado si no está en uso
