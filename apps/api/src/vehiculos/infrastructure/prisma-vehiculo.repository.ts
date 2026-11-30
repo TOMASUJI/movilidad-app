@@ -18,7 +18,7 @@ export class PrismaVehiculoRepository implements VehiculoRepository{
   }
 
   async listarDeUsuario(idUsuario: string): Promise<Vehiculo[]> {
-    throw new Error('No implementado (HU12)');
+    return this.prisma.vehiculo.findMany({where: {idUsuario}, orderBy: [{ favorito: 'desc'}]});
   }
 
   async buscarPorId(id: string): Promise<Vehiculo | null> {
