@@ -218,12 +218,12 @@ describe('HU11 · Alta de vehículo', () => {
     expect(await vehiculosDe(usuario.id)).toHaveLength(0);
   });
 
-  it('EI11.5 · marca vacío', async () => {
+  it('EI11.5 · marca vacia', async () => {
     // GIVEN: ana@gmail.com con la sesión iniciada y sin vehículos
     const usuario = await crearUsuario(bd.prisma, { correo: 'ana@gmail.com' });
     const token = await crearSesion(bd.prisma, usuario.id);
 
-    // WHEN + THEN: un modelo vacío lanza CarModelMissingException...
+    // WHEN + THEN: un modelo vacío lanza CarBrandMissingException...
     await expect(servicio.darAlta(token, { ...yaris, marca: '' }))
       .rejects.toThrow(CarBrandMissingException);
 

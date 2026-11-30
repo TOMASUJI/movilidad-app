@@ -7,7 +7,7 @@ import type { CambiosVehiculo, DatosVehiculo, Vehiculo } from '../domain/vehicul
 import type { VehiculoRepository } from './ports/vehiculo.repository.js';
 import type { SesionService } from '../../usuarios/application/sesion.service.js';
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js';
-import { CarAlreadyAddedException, CarBrandMissingException, CarModelMissingException, FuelConsumptionInvalidException, LicensePlateChangeException, LicensePlateInvalidException } from '../domain/excepciones.js';
+import { CarAlreadyAddedException, CarBrandMissingException, CarModelMissingException, FuelConsumptionInvalidException, LicensePlateInvalidException } from '../domain/excepciones.js';
 
 
 // ###### BLOQUE 2 ###### La clase
@@ -22,10 +22,10 @@ export class VehiculosService {
 
   // HU11: da de alta un vehículo del usuario logueado
   async darAlta(token: string, datos: DatosVehiculo): Promise<Vehiculo> {
-    const usuario = this.sesion.usuarioDeSesion(token);
-    const idUsuario = (await usuario).id
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const idUsuario = usuario.id
 
-    // Verificamos si la matrícula sigue el reglamento español NNNNLL (N- número, L- letra)
+    // Verificamos si la matrícula sigue el reglamento español NNNNLLL (N- número, L- letra)
     // Aceptando solo consonantes sin la Q
     if (! this.esMatriculaValida(datos.matricula)){
       throw new LicensePlateInvalidException();
