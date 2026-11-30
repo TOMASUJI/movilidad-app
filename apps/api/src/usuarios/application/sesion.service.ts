@@ -1,5 +1,5 @@
 // Servicio de sesión (casos de uso de HU02 y HU04) y "portero" del resto de historias.
-// usuarioDeSesion implementado (HU05); iniciarSesion (HU02) y cerrarSesion (HU04) todavía son esqueleto.
+// usuarioDeSesion y cerrarSesion implementados (HU05, HU04); iniciarSesion (HU02) todavía es esqueleto.
 
 // ###### BLOQUE 1 ###### Imports y dependencias
 import type { Sesion, Usuario } from '../domain/usuario.js';

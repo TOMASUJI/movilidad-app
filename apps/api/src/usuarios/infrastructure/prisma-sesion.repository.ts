@@ -1,5 +1,5 @@
 // Adaptador del puerto SesionRepository: guarda, busca y borra sesiones en PostgreSQL usando Prisma.
-// De momento es un ESQUELETO: cada historia implementará el método que necesite (ATDD).
+// buscarPorToken() y eliminar() están implementados; guardar() sigue pendiente de HU02.
 
 // ###### BLOQUE 1 ###### Imports
 import type { PrismaClient } from '../../generated/prisma/client.js';                // ../../ = src/
