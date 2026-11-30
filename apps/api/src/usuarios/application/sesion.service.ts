@@ -7,7 +7,8 @@ import type { CifradorContrasenas } from './ports/cifrador-contrasenas.js';
 import type { SesionRepository } from './ports/sesion.repository.js';
 import type { UsuarioRepository } from './ports/usuario.repository.js';
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js'; // Para saber si hay procesos en marcha (HU04)
-import { NotLoggedInUserException } from '../domain/excepciones.js';
+import { NotLoggedInUserException, WrongPasswordException } from '../domain/excepciones.js';
+import { randomUUID } from 'node:crypto';
 
 export class SesionService {
   constructor(
@@ -21,7 +22,20 @@ export class SesionService {
 
   // HU02: comprueba correo y contraseña; si son correctos, crea una sesión y la devuelve
   async iniciarSesion(correo: string, contrasena: string): Promise<Sesion> {
-    throw new Error('No implementado (HU02)');
+    const usuario = await this.usuarios.buscarPorCorreo(correo);
+
+    if (
+      !usuario ||
+      !(await this.cifrador.comprobar(contrasena, usuario.contrasenaCifrada))
+    ) {
+      throw new WrongPasswordException();
+    }
+
+    return this.sesiones.guardar({
+      token: randomUUID(),
+      idUsuario: usuario.id,
+      creadaEn: new Date(),
+    });
   }
 
   // HU04: borra la sesión de ese token; si no existe, NotLoggedInUserException;
