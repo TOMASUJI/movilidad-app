@@ -17,8 +17,9 @@ export class PrismaSesionRepository implements SesionRepository {
   async buscarPorToken(token: string): Promise<Sesion | null>{  // ¿Esta "pulsera" es válida? (HU03, HU04, HU05, vehículos)
     return this.prisma.sesion.findUnique({ where: { token } });
   }
-  async eliminar(token: string): Promise<void>{
-    throw new Error('No implementado (HU04');                   // Al cerrar sesión se borra
+  async eliminar(token: string): Promise<void> {
+    await this.prisma.sesion.delete({
+      where: { token },
+    });
   }
-
 }
