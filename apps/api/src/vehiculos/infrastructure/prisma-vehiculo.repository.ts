@@ -18,15 +18,25 @@ export class PrismaVehiculoRepository implements VehiculoRepository{
   }
 
   async listarDeUsuario(idUsuario: string): Promise<Vehiculo[]> {
-    throw new Error('No implementado (HU12)');
+    return this.prisma.vehiculo.findMany({where: {idUsuario}, orderBy: [{ favorito: 'desc'}]});
   }
 
   async buscarPorId(id: string): Promise<Vehiculo | null> {
-    throw new Error('No implementado (HU13)');
+    return this.prisma.vehiculo.findUnique({ where: { id }});
   }
 
   async actualizar(vehiculo: Vehiculo): Promise<Vehiculo> {
-    throw new Error('No implementado (HU14)');
+    return this.prisma.vehiculo.update({
+      where: { id: vehiculo.id },
+      data: {
+        marca: vehiculo.marca,
+        modelo: vehiculo.modelo,
+        motor: vehiculo.motor,
+        tipoMotor: vehiculo.tipoMotor,
+        consumo: vehiculo.consumo,
+        favorito: vehiculo.favorito,
+      },
+    });
   }
 
   async eliminar(id: string): Promise<void> {
