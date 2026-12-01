@@ -7,6 +7,7 @@ import type { CambiosVehiculo, DatosVehiculo, Vehiculo } from '../domain/vehicul
 import type { VehiculoRepository } from './ports/vehiculo.repository.js';
 import type { SesionService } from '../../usuarios/application/sesion.service.js';
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js';
+import { VehicleCurrentlyUsingException } from '../domain/excepciones.js';
 
 
 // ###### BLOQUE 2 ###### La clase
@@ -31,7 +32,18 @@ export class VehiculosService {
 
   // HU13: elimina un vehículo del usuario logueado si no está en uso
   async eliminarVehiculo(token: string, idVehiculo: string): Promise<void> {
-    throw new Error('No implementado (HU13)');
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const vehiculo = await this.vehiculos.buscarPorId(idVehiculo);
+
+    if (!vehiculo || vehiculo.idUsuario !== usuario.id) {
+      throw new Error('Vehículo no encontrado');
+    }
+
+    if (await this.procesos.vehiculoEnUso(idVehiculo)) {
+      throw new VehicleCurrentlyUsingException();
+    }
+
+    await this.vehiculos.eliminar(idVehiculo);
   }
 
   // HU14: modifica los datos de un vehículo del usuario logueado
