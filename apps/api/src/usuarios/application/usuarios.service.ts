@@ -30,7 +30,8 @@ export class UsuariosService {
 
   // HU03: cambia los datos del usuario logueado; si un dato no es válido, WrongModificationException
   async modificar(token: string, datos: DatosCuenta): Promise<Usuario>{
-    throw new Error('No implementado (HU03)');
+    const usuario = await this.sesion.usuarioDeSesion(token);   // 1. ¿quién es? (sin sesión → excepción)
+    return this.usuarios.actualizar({ ...usuario, ...datos });  // 2. sus datos, con los cambios encima
   }
 
   // HU05: elimina la cuenta del usuario logueado; sin sesión, NotLoggedInUserException

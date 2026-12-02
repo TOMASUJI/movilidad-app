@@ -30,7 +30,15 @@ export class PrismaUsuarioRepository implements UsuarioRepository{
   }
 
   async actualizar(usuario: Usuario): Promise<Usuario>{
-    throw new Error('No implementado (HU03)');
+    return this.prisma.usuario.update({
+      where: { id: usuario.id },                  // Qué usuario
+      data: {                                     // Qué campos se guardan
+        correo: usuario.correo,
+        nombre: usuario.nombre,
+        telefono: usuario.telefono,
+        ciudad: usuario.ciudad,
+      },
+    });
   }
 
   async eliminar(id: string): Promise<void>{
