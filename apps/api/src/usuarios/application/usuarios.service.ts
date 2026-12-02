@@ -6,7 +6,8 @@ import type { DatosCuenta, Usuario } from '../domain/usuario.js';           // L
 import type { CifradorContrasenas } from './ports/cifrador-contrasenas.js'; // Puerto: cifrar la contraseña al registrarse
 import type { UsuarioRepository } from './ports/usuario.repository.js';     // Puerto: guardar, actualizar y borrar usuarios
 import type { SesionService } from './sesion.service.js';                   // El "portero": quién es el usuario de un token
-import { UserExistsAlreadyException } from '../domain/excepciones.js';
+import { UserExistsAlreadyException, WrongModificationException } from '../domain/excepciones.js';
+
 
 // ###### BLOQUE 2 ######
 // La clase
@@ -31,12 +32,21 @@ export class UsuariosService {
   // HU03: cambia los datos del usuario logueado; si un dato no es válido, WrongModificationException
   async modificar(token: string, datos: DatosCuenta): Promise<Usuario>{
     const usuario = await this.sesion.usuarioDeSesion(token);   // 1. ¿quién es? (sin sesión → excepción)
-    return this.usuarios.actualizar({ ...usuario, ...datos });  // 2. sus datos, con los cambios encima
+    if (datos.telefono !== undefined && !this.esTelefonoValido(datos.telefono)) {
+      throw new WrongModificationException();                   // 2. teléfono mal → no se guarda nada
+    }
+
+    return this.usuarios.actualizar({ ...usuario, ...datos });  // 3. sus datos, con los cambios encima
   }
 
   // HU05: elimina la cuenta del usuario logueado; sin sesión, NotLoggedInUserException
   async eliminarCuenta(token: string): Promise<void>{
     const usuario = await this.sesion.usuarioDeSesion(token);   // 1. ¿quién es? (sin sesión → excepción)
     await this.usuarios.eliminar(usuario.id);                   // 2. borrar su cuenta
+  }
+
+    // Teléfono español: 9 dígitos, con o sin +34 delante; los espacios no cuentan
+  private esTelefonoValido(telefono: string): boolean {
+    return /^(\+34)?\d{9}$/.test(telefono.replace(/\s/g, ''));
   }
 }
