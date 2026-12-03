@@ -17,6 +17,20 @@ export class InProgressProcessException extends Error {
     this.name = 'InProgressProcessException';
   }
 }
+// Se lanza cuando se intenta inicar sesión con una contraseña incorrecta (HU02)
+export class WrongPasswordException extends Error {
+  constructor() {
+    super('La contraseña no es correcta');
+    this.name = 'WrongPasswordException';
+  }
+}
+// Se lanza al modificar un dato de la cuenta con un valor no válido, por ejemplo un teléfono sin 9 dígitos (HU03)
+export class WrongModificationException extends Error {
+  constructor() {
+    super('El dato modificado no es válido');
+    this.name = 'WrongModificationException';
+  }
+}
 // Se lanza al registrarse con un correo que ya está registrado (HU01)
 export class UserExistsAlreadyException extends Error {
   constructor() {
