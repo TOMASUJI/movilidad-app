@@ -7,7 +7,7 @@ import type { CambiosVehiculo, DatosVehiculo, Vehiculo, TipoMotor } from '../dom
 import type { VehiculoRepository } from './ports/vehiculo.repository.js';
 import type { SesionService } from '../../usuarios/application/sesion.service.js';
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js';
-import { CarAlreadyAddedException, CarBrandMissingException, CarModelMissingException, EngineTypeInvalidException, FuelConsumptionInvalidException, LicensePlateChangeException, LicensePlateInvalidException, NoVehiclesRegisteredException, VehicleCurrentlyUsingException } from '../domain/excepciones.js';
+import { CarAlreadyAddedException, CarBrandMissingException, CarModelMissingException, EngineTypeInvalidException, FavoriteLimitExceededException, FuelConsumptionInvalidException, LicensePlateChangeException, LicensePlateInvalidException, NoVehiclesRegisteredException, VehicleCurrentlyUsingException } from '../domain/excepciones.js';
 
 
 // ###### BLOQUE 2 ###### La clase
@@ -146,7 +146,25 @@ export class VehiculosService {
 
   // HU26: marca un vehículo del usuario logueado como favorito
   async marcarFavorito(token: string, idVehiculo: string): Promise<Vehiculo> {
-    throw new Error('No implementado (HU26)');
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const vehiculo = await this.vehiculos.buscarPorId(idVehiculo);
+
+    if (!vehiculo || vehiculo.idUsuario !== usuario.id) {
+      throw new Error('Vehículo no encontrado');
+    }
+
+    // 3. Comprobar el límite máximo de 5 favoritos
+    if (!vehiculo.favorito) {
+      const vehiculosUsuario = await this.vehiculos.listarDeUsuario(usuario.id);
+      const totalFavoritos = vehiculosUsuario.filter((v) => v.favorito).length;
+
+      if (totalFavoritos >= 5) {
+        throw new FavoriteLimitExceededException();
+      }
+    }
+
+    // 4. Actualizar el estado a favorito (cubre EV26.1)
+    return this.vehiculos.actualizar({...vehiculo, favorito: true });
   }
 
 
