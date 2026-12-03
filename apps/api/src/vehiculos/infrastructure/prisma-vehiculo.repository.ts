@@ -26,11 +26,7 @@ export class PrismaVehiculoRepository implements VehiculoRepository{
   }
 
   async buscarPorId(id: string): Promise<Vehiculo | null> {
-<<<<<<< HEAD
-    return this.prisma.vehiculo.findUnique({ where: { id }});
-=======
     return this.prisma.vehiculo.findUnique({ where: { id } });
->>>>>>> it-01
   }
 
   async actualizar(vehiculo: Vehiculo): Promise<Vehiculo> {
