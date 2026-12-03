@@ -1,5 +1,5 @@
-// Servicio de sesión (casos de use de HU02 y HU04) y "portero" del resto de historias.
-// usuarioDeSesion y iniciarSesion implementados (HU05, HU02); cerrarSesion (HU04) todavía es esqueleto.
+// Servicio de sesión (casos de uso de HU02 y HU04) y "portero" del resto de historias.
+// usuarioDeSesion, iniciarSesion y cerrarSesion implementados (HU05, HU02, HU04).
 
 // ###### BLOQUE 1 ###### Imports y dependencias
 import type { Sesion, Usuario } from '../domain/usuario.js';
@@ -7,7 +7,7 @@ import type { CifradorContrasenas } from './ports/cifrador-contrasenas.js';
 import type { SesionRepository } from './ports/sesion.repository.js';
 import type { UsuarioRepository } from './ports/usuario.repository.js';
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js'; // Para saber si hay procesos en marcha (HU04)
-import { NotLoggedInUserException, WrongPasswordException } from '../domain/excepciones.js';
+import { InProgressProcessException, NotLoggedInUserException, WrongPasswordException } from '../domain/excepciones.js';
 import { randomUUID } from 'node:crypto';
 
 export class SesionService {
@@ -41,7 +41,11 @@ export class SesionService {
   // HU04: borra la sesión de ese token; si no existe, NotLoggedInUserException;
   //       si el usuario tiene un proceso en marcha, InProgressProcessException
   async cerrarSesion(token: string): Promise<void> {
-    throw new Error('No implementado (HU04)');
+    const usuario = await this.usuarioDeSesion(token);   // 1. ¿token válido? → NotLoggedInUserException
+    if (await this.procesos.hayProcesoActivo(usuario.id)) {  // 2. ¿tiene un proceso en marcha?
+      throw new InProgressProcessException();
+    }
+    await this.sesiones.eliminar(token);
   }
 
   // El "portero": devuelve el usuario de la sesión; si el token no es válido, NotLoggedInUserException
