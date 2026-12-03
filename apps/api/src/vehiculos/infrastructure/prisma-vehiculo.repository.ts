@@ -26,7 +26,10 @@ export class PrismaVehiculoRepository implements VehiculoRepository{
   }
 
   async buscarPorId(id: string): Promise<Vehiculo | null> {
-    throw new Error('No implementado (HU13)');
+    const registro = await this.prisma.vehiculo.findUnique({ where: { id }});
+    if (!registro) return null;
+
+    return registro;
   }
 
   async actualizar(vehiculo: Vehiculo): Promise<Vehiculo> {
@@ -34,7 +37,7 @@ export class PrismaVehiculoRepository implements VehiculoRepository{
   }
 
   async eliminar(id: string): Promise<void> {
-    throw new Error('No implementado (HU13)');
+    await this.prisma.vehiculo.delete({ where: { id } });
   }
 
 
