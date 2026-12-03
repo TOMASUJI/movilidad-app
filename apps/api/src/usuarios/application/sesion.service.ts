@@ -1,5 +1,5 @@
-// Servicio de sesión (casos de uso de HU02 y HU04) y "portero" del resto de historias.
-// usuarioDeSesion implementado (HU05); iniciarSesion (HU02) y cerrarSesion (HU04) todavía son esqueleto.
+// Servicio de sesión (casos de use de HU02 y HU04) y "portero" del resto de historias.
+// usuarioDeSesion y iniciarSesion implementados (HU05, HU02); cerrarSesion (HU04) todavía es esqueleto.
 
 // ###### BLOQUE 1 ###### Imports y dependencias
 import type { Sesion, Usuario } from '../domain/usuario.js';
@@ -7,7 +7,8 @@ import type { CifradorContrasenas } from './ports/cifrador-contrasenas.js';
 import type { SesionRepository } from './ports/sesion.repository.js';
 import type { UsuarioRepository } from './ports/usuario.repository.js';
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js'; // Para saber si hay procesos en marcha (HU04)
-import { NotLoggedInUserException } from '../domain/excepciones.js';
+import { NotLoggedInUserException, WrongPasswordException } from '../domain/excepciones.js';
+import { randomUUID } from 'node:crypto';
 
 export class SesionService {
   constructor(
@@ -21,7 +22,20 @@ export class SesionService {
 
   // HU02: comprueba correo y contraseña; si son correctos, crea una sesión y la devuelve
   async iniciarSesion(correo: string, contrasena: string): Promise<Sesion> {
-    throw new Error('No implementado (HU02)');
+    const usuario = await this.usuarios.buscarPorCorreo(correo);
+
+    if (
+      !usuario ||
+      !(await this.cifrador.comprobar(contrasena, usuario.contrasenaCifrada))
+    ) {
+      throw new WrongPasswordException();
+    }
+
+    return this.sesiones.guardar({
+      token: randomUUID(),
+      idUsuario: usuario.id,
+      creadaEn: new Date(),
+    });
   }
 
   // HU04: borra la sesión de ese token; si no existe, NotLoggedInUserException;
