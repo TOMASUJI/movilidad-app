@@ -26,14 +26,21 @@ export class PrismaVehiculoRepository implements VehiculoRepository{
   }
 
   async buscarPorId(id: string): Promise<Vehiculo | null> {
-    const registro = await this.prisma.vehiculo.findUnique({ where: { id }});
-    if (!registro) return null;
-
-    return registro;
+    return this.prisma.vehiculo.findUnique({ where: { id } });
   }
 
   async actualizar(vehiculo: Vehiculo): Promise<Vehiculo> {
-    throw new Error('No implementado (HU14)');
+    return this.prisma.vehiculo.update({
+      where: { id: vehiculo.id },
+      data: {
+        marca: vehiculo.marca,
+        modelo: vehiculo.modelo,
+        motor: vehiculo.motor,
+        tipoMotor: vehiculo.tipoMotor,
+        consumo: vehiculo.consumo,
+        favorito: vehiculo.favorito,
+      },
+    });
   }
 
   async eliminar(id: string): Promise<void> {
