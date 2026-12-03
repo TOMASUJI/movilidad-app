@@ -7,7 +7,7 @@ import type { CambiosVehiculo, DatosVehiculo, Vehiculo, TipoMotor } from '../dom
 import type { VehiculoRepository } from './ports/vehiculo.repository.js';
 import type { SesionService } from '../../usuarios/application/sesion.service.js';
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js';
-import { EngineTypeInvalidException, FuelConsumptionInvalidException, LicensePlateChangeException, NoVehiclesRegisteredException, VehicleCurrentlyUsingException, CarModelMissingException } from '../domain/excepciones.js';
+import { CarAlreadyAddedException, CarBrandMissingException, CarModelMissingException, EngineTypeInvalidException, FuelConsumptionInvalidException, LicensePlateChangeException, LicensePlateInvalidException, NoVehiclesRegisteredException, VehicleCurrentlyUsingException } from '../domain/excepciones.js';
 
 
 // ###### BLOQUE 2 ###### La clase
@@ -22,17 +22,67 @@ export class VehiculosService {
 
   // HU11: da de alta un vehículo del usuario logueado
   async darAlta(token: string, datos: DatosVehiculo): Promise<Vehiculo> {
-    throw new Error('No implementado (HU11)');
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const idUsuario = usuario.id
+
+    // Verificamos si la matrícula sigue el reglamento español NNNNLLL (N- número, L- letra)
+    // Aceptando solo consonantes sin la Q
+    if (! this.esMatriculaValida(datos.matricula)){
+      throw new LicensePlateInvalidException();
+    }
+
+    // Verificamos que el consumo no es negativo ni cero
+    if (! this.esConsumoValido(datos.consumo)){
+      throw new FuelConsumptionInvalidException();
+    }
+
+    // Verificamos si el modelo no se ha dejado vacío
+    if (! this.esModeloValido(datos.modelo)){
+      throw new CarModelMissingException();
+    }
+
+    // Verificamos si la marca no se ha dejado vacia
+    if (! this.esMarcaValida(datos.marca)){
+      throw new CarBrandMissingException();
+    }
+
+    if (await this.vehiculos.buscarPorMatricula(idUsuario, datos.matricula)) {
+      throw new CarAlreadyAddedException();
+    }
+
+    return this.vehiculos.guardar(idUsuario, datos);
+
   }
 
   // HU12: lista los vehículos del usuario logueado (favoritos primero)
   async listar(token: string): Promise<Vehiculo[]> {
-    throw new Error('No implementado (HU12)');
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const idUsuario = usuario.id;
+
+    // Nos devuelve la lista de los vehiculos que tiene registrado el usuario
+    const vehiculos = await this.vehiculos.listarDeUsuario(idUsuario);
+
+    // Comprovamos que el usuario tenga vehiculos registrados
+    if (vehiculos.length == 0){
+      throw new NoVehiclesRegisteredException();
+    }
+    return vehiculos;
   }
 
   // HU13: elimina un vehículo del usuario logueado si no está en uso
   async eliminarVehiculo(token: string, idVehiculo: string): Promise<void> {
-    throw new Error('No implementado (HU13)');
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const vehiculo = await this.vehiculos.buscarPorId(idVehiculo);
+
+    if (!vehiculo || vehiculo.idUsuario !== usuario.id) {
+      throw new Error('Vehículo no encontrado');
+    }
+
+    if (await this.procesos.vehiculoEnUso(idVehiculo)) {
+      throw new VehicleCurrentlyUsingException();
+    }
+
+    await this.vehiculos.eliminar(idVehiculo);
   }
 
   // HU14: modifica los datos de un vehículo del usuario logueado
@@ -99,4 +149,8 @@ export class VehiculosService {
     throw new Error('No implementado (HU26)');
   }
 
+
+  private esMatriculaValida(matricula: string) : boolean {
+    return /^\d{4}[BCDFGHJKLMNPRSTVWXYZ]{3}$/.test(matricula);
+  }
 }

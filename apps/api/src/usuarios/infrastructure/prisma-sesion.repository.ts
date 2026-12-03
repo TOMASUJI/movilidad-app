@@ -1,5 +1,5 @@
 // Adaptador del puerto SesionRepository: guarda, busca y borra sesiones en PostgreSQL usando Prisma.
-// De momento es un ESQUELETO: cada historia implementará el método que necesite (ATDD).
+// guardar(), buscarPorToken() y eliminar() implementados (HU02, HU05, HU04).
 
 // ###### BLOQUE 1 ###### Imports
 import type { PrismaClient } from '../../generated/prisma/client.js';                // ../../ = src/
@@ -11,14 +11,17 @@ import type { SesionRepository } from '../application/ports/sesion.repository.js
 export class PrismaSesionRepository implements SesionRepository {
   constructor(private readonly prisma: PrismaClient) {}       // Recibe la conexión ya abierta
 
-  async guardar(sesion: Sesion): Promise<Sesion>{
-    throw new Error('No implementado (HU02)');                  // HU02: al iniciar sesión, se crea
+  async guardar(sesion: Sesion): Promise<Sesion> {
+    return this.prisma.sesion.create({                        // Al guardar la sesion se crea
+      data: sesion,
+    });
   }
   async buscarPorToken(token: string): Promise<Sesion | null>{  // ¿Esta "pulsera" es válida? (HU03, HU04, HU05, vehículos)
     return this.prisma.sesion.findUnique({ where: { token } });
   }
-  async eliminar(token: string): Promise<void>{
-    throw new Error('No implementado (HU04');                   // Al cerrar sesión se borra
+  async eliminar(token: string): Promise<void> {
+    await this.prisma.sesion.delete({
+      where: { token },
+    });
   }
-
 }
