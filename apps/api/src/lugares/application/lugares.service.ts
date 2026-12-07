@@ -1,0 +1,48 @@
+// Servicio de lugares de interés: casos de uso de HU06 (alta por coordenadas), HU07 (alta por topónimo),
+// HU08 (listar), HU09 (eliminar) y HU10 (alias).
+// De momento es un ESQUELETO: cada historia implementará su método (ATDD: primero las pruebas en rojo).
+
+// ###### BLOQUE 1 ###### Imports
+import type { Coordenadas, Lugar } from '../domain/lugar.js';
+import type { LugarRepository } from './ports/lugar.repository.js';
+import type { Geocodificador } from './ports/geocodificador.js';
+import type { SesionService } from '../../usuarios/application/sesion.service.js';
+import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js';
+
+
+// ###### BLOQUE 2 ###### La clase
+export class LugaresService {
+  constructor(
+    private readonly lugares: LugarRepository,          // Para guardar y leer lugares
+    private readonly sesion: SesionService,             // El "portero": quién es el usuario de un token
+    private readonly geocodificador: Geocodificador,    // HU07: topónimo → coordenadas
+    private readonly procesos: RegistroProcesos,        // HU09: no borrar un lugar que se está usando
+  ) {}
+
+    // ###### BLOQUE 3 ###### Casos de uso (cada historia implementa el suyo)
+
+  // HU06: da de alta un lugar a partir de sus coordenadas (o de un clic en el mapa)
+  async darAltaPorCoordenadas(token: string, coordenadas: Coordenadas): Promise<Lugar> {
+    throw new Error('No implementado (HU06)');
+  }
+
+  // HU07: da de alta un lugar a partir de su topónimo ("Parque de El Retiro")
+  async darAltaPorToponimo(token: string, toponimo: string): Promise<Lugar> {
+    throw new Error('No implementado (HU07)');
+  }
+
+  // HU08: lista los lugares del usuario logueado
+  async listar(token: string): Promise<Lugar[]> {
+    throw new Error('No implementado (HU08)');
+  }
+
+  // HU09: elimina un lugar del usuario logueado si no se está usando
+  async eliminar(token: string, idLugar: string): Promise<void> {
+    throw new Error('No implementado (HU09)');
+  }
+
+  // HU10: pone un alias ("Casa", "Trabajo") a un lugar del usuario logueado
+  async asignarAlias(token: string, idLugar: string, alias: string): Promise<Lugar> {
+    throw new Error('No implementado (HU10)');
+  }
+}
