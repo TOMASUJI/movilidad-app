@@ -23,6 +23,7 @@ model Usuario {
 
   sesiones          Sesion[]                                                          // Un usuario tiene 0..* sesiones
   vehiculos         Vehiculo[]                                                        // Un usuario tiene 0..* vehículos
+  lugares           Lugar[]                                                           // Un usuario tiene 0..* lugares
 
   @@map("usuarios")                                                                   // Nombre de la tabla en PostgreSQL
 }
@@ -63,4 +64,18 @@ model Vehiculo {
 
   @@unique([idUsuario, matricula])                                         // Un usuario no puede repetir matrícula, pero dos usuarios sí pueden tener el mismo coche
   @@map("vehiculos")
+}
+
+model Lugar {
+  id        String   @id @default(uuid()) @db.Uuid
+  idUsuario String   @map("id_usuario") @db.Uuid
+  nombre    String   @db.VarChar(100)          // "C/ de Teruel, 15", "Parque de El Retiro" o las coordenadas en texto
+  latitud   Float
+  longitud  Float
+  alias     String?  @db.VarChar(30)           // HU10: "Casa", "Trabajo"; ? = opcional
+  favorito  Boolean  @default(false)           // HU25 (iteración 3); ya lo dejamos creado, como en Vehiculo
+
+  usuario   Usuario  @relation(fields: [idUsuario], references: [id], onDelete: Cascade)
+
+  @@map("lugares")
 }
