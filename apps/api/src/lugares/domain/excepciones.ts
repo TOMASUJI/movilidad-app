@@ -1,0 +1,42 @@
+// Excepciones del dominio de lugares de interés (HU06-HU10).
+// Están todas aquí, en la base común, para que cada rama de historia no tenga que añadir las suyas.
+
+// HU06: latitud fuera de [-90, 90] o longitud fuera de [-180, 180]
+export class InvalidCoordinatesException extends Error {
+  constructor() {
+    super('Las coordenadas no son válidas.');
+    this.name = 'InvalidCoordinatesException';
+  }
+}
+
+// HU07: el servicio de geocodificación no encuentra ese topónimo
+export class InvalidToponymException extends Error {
+  constructor() {
+    super('No se ha encontrado ningún lugar con ese topónimo.');
+    this.name = 'InvalidToponymException';
+  }
+}
+
+// HU08: el usuario no tiene ningún lugar dado de alta
+export class NoPlacesOfInterestException extends Error {
+  constructor() {
+    super('No hay lugares de interés dados de alta.');
+    this.name = 'NoPlacesOfInterestException';
+  }
+}
+
+// HU09: el lugar se está usando (por ejemplo, en un cálculo de ruta en marcha)
+export class UsingPlaceException extends Error {
+  constructor() {
+    super('El lugar se está utilizando.');
+    this.name = 'UsingPlaceException';
+  }
+}
+
+// HU09, HU10: el lugar no existe o no es de ese usuario
+export class PlaceNotFoundException extends Error {
+  constructor() {
+    super('El lugar no existe.');
+    this.name = 'PlaceNotFoundException';
+  }
+}

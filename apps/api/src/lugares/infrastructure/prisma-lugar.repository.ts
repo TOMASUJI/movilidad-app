@@ -1,0 +1,33 @@
+// Adaptador del puerto LugarRepository: guarda y lee lugares en PostgreSQL usando Prisma.
+// De momento es un ESQUELETO: cada historia implementará el método que necesite (ATDD).
+
+// ###### BLOQUE 1 ###### Imports
+import type { PrismaClient } from '../../generated/prisma/client.js';
+import type { DatosLugar, Lugar } from '../domain/lugar.js';
+import type { LugarRepository } from '../application/ports/lugar.repository.js';
+
+// ###### BLOQUE 2 ###### La clase
+export class PrismaLugarRepository implements LugarRepository {
+  constructor(private readonly prisma: PrismaClient) {}       // Recibe la conexión ya abierta
+
+  // ###### BLOQUE 3 ###### Métodos (cada historia implementa el suyo)
+  async guardar(idUsuario: string, datos: DatosLugar): Promise<Lugar> {
+    throw new Error('No implementado (HU06)');
+  }
+
+  async listarDeUsuario(idUsuario: string): Promise<Lugar[]> {
+    throw new Error('No implementado (HU08)');
+  }
+
+  async buscarPorId(id: string): Promise<Lugar | null> {
+    throw new Error('No implementado (HU09)');
+  }
+
+  async actualizar(lugar: Lugar): Promise<Lugar> {
+    throw new Error('No implementado (HU10)');
+  }
+
+  async eliminar(id: string): Promise<void> {
+    throw new Error('No implementado (HU09)');
+  }
+}

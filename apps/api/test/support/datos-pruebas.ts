@@ -9,7 +9,8 @@ import type { PrismaClient, TipoMotor } from '../../src/generated/prisma/client.
 // Deja las tablas vacías. Se llama antes de CADA prueba, para que todas empiecen igual.
 
 export async function vaciarBaseDatos(prisma: PrismaClient): Promise<void> {
-  await prisma.vehiculo.deleteMany();      // Primero las tablas que dependen de usuarios…
+    await prisma.lugar.deleteMany();         // Primero las tablas que dependen de usuarios…
+  await prisma.vehiculo.deleteMany();
   await prisma.sesion.deleteMany();
   await prisma.usuario.deleteMany();       // …y al final los usuarios
 }
@@ -72,6 +73,29 @@ export async function crearVehiculo(
       motor: datos.motor,
       tipoMotor: datos.tipoMotor,
       consumo: datos.consumo,
+      favorito: datos.favorito ?? false,
+    },
+  });
+}
+
+// ###### BLOQUE 5 ###### Crear un lugar de interés
+interface DatosLugarPrueba {
+  nombre: string;
+  latitud: number;
+  longitud: number;
+  alias?: string;              // Opcional: solo lo necesita la HU10
+  favorito?: boolean;          // Opcional: si no se indica, no es favorito
+}
+
+// Mete un lugar en la tabla "lugares" para ese usuario y lo devuelve (con su id)
+export async function crearLugar(prisma: PrismaClient, idUsuario: string, datos: DatosLugarPrueba) {
+  return prisma.lugar.create({
+    data: {
+      idUsuario,
+      nombre: datos.nombre,
+      latitud: datos.latitud,
+      longitud: datos.longitud,
+      alias: datos.alias ?? null,
       favorito: datos.favorito ?? false,
     },
   });
