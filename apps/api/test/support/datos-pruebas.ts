@@ -4,12 +4,13 @@
 
 // ###### BLOQUE 1 ###### Imports y vaciar la base de datos
 import { randomUUID } from 'node:crypto';                                    // Generador de textos aleatorios únicos (para los tokens)
-import type { PrismaClient, TipoMotor } from '../../src/generated/prisma/client.js';   // El cliente que generó Prisma con nuestro esquema
+import type { ModoTransporte, PrismaClient, TipoMotor } from '../../src/generated/prisma/client.js';   // El cliente que generó Prisma con nuestro esquema
 
 // Deja las tablas vacías. Se llama antes de CADA prueba, para que todas empiecen igual.
 
 export async function vaciarBaseDatos(prisma: PrismaClient): Promise<void> {
-    await prisma.lugar.deleteMany();         // Primero las tablas que dependen de usuarios…
+  await prisma.ruta.deleteMany();
+  await prisma.lugar.deleteMany();         // Primero las tablas que dependen de usuarios…
   await prisma.vehiculo.deleteMany();
   await prisma.sesion.deleteMany();
   await prisma.usuario.deleteMany();       // …y al final los usuarios
@@ -97,6 +98,35 @@ export async function crearLugar(prisma: PrismaClient, idUsuario: string, datos:
       longitud: datos.longitud,
       alias: datos.alias ?? null,
       favorito: datos.favorito ?? false,
+    },
+  });
+}
+
+interface DatosRutaPrueba {
+  idOrigen: string;
+  idDestino: string;
+  idVehiculo?: string;
+  tipo: string;
+  modo: ModoTransporte;
+  distanciaKm: number;
+  duracionMinutos: number;
+  coste: number;
+  trayecto: Array<[number, number]>;
+}
+
+export async function crearRuta(prisma: PrismaClient, idUsuario: string, datos: DatosRutaPrueba) {
+  return prisma.ruta.create({
+    data: {
+      idUsuario,
+      idOrigen: datos.idOrigen,
+      idDestino: datos.idDestino,
+      idVehiculo: datos.idVehiculo,
+      tipo: datos.tipo,
+      modo: datos.modo,
+      distanciaKm: datos.distanciaKm,
+      duracionMinutos: datos.duracionMinutos,
+      coste: datos.coste,
+      trayecto: datos.trayecto,
     },
   });
 }
