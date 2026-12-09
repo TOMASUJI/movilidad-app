@@ -1,8 +1,5 @@
 // Entidades del dominio de ruta (R4)
 // ###### BLOQUE 1 ###### El tipo de como va realizar la ruta
-
-import { intervalProvider } from "rxjs/internal/scheduler/intervalProvider";
-
  // Mismos valores que el enum TipoTransporte de schema.prisma: lo que devuelve Prisma encaja sin convertir.
 export type ModoTransporte = 'Coche' | 'A pie' | 'Bicicleta'
 
@@ -41,7 +38,6 @@ export interface SolicitudRuta {
   modo: ModoTransporte;
 }
 
-
 // ###### BLOQUE 4 ###### Lo que devuelve la API de rutas
 // (salida del cálculo, aún sin guardar)
 export interface RutaCalculada {
@@ -60,5 +56,9 @@ export interface DatosRuta {
   modo: ModoTransporte;
 }
 
-
+// ###### BLOQUE 6 ###### Datos necesarios para hacer el calculo del coste de la ruta
+export interface SolicitudCosteRuta {
+  distanciaKm: number;
+  modo: ModoTransporte;
+}
 
