@@ -12,7 +12,7 @@ export class PrismaLugarRepository implements LugarRepository {
 
   // ###### BLOQUE 3 ###### Métodos (cada historia implementa el suyo)
   async guardar(idUsuario: string, datos: DatosLugar): Promise<Lugar> {
-    throw new Error('No implementado (HU06)');
+    return this.prisma.lugar.create({ data: {...datos, idUsuario} });
   }
 
   async listarDeUsuario(idUsuario: string): Promise<Lugar[]> {
