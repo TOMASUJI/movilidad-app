@@ -12,7 +12,7 @@ import { NotLoggedInUserException } from '../../src/usuarios/domain/excepciones.
 import { LugaresService } from '../../src/lugares/application/lugares.service.js';
 import { PrismaLugarRepository } from '../../src/lugares/infrastructure/prisma-lugar.repository.js';
 import type { Geocodificador } from '../../src/lugares/application/ports/geocodificador.js';
-import { InvalidCoordinatesException } from '../../src/lugares/domain/excepciones.js';
+import { InvalidCoordinatesException, PlaceAlreadyAddedException } from '../../src/lugares/domain/excepciones.js';
 import type { Coordenadas } from '../../src/lugares/domain/lugar.js';
 import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memoria-registro-procesos.js';
 
@@ -21,7 +21,7 @@ describe('HU06 · Alta de lugar por coordenadas', () => {
   let bd: BaseDatosPruebas;
   let servicio: LugaresService;
 
-  
+
 
   beforeAll(async () => {
     bd = await prepararBaseDatosPruebas();
@@ -191,10 +191,12 @@ describe('HU06 · Alta de lugar por coordenadas', () => {
     const coordenadas: Coordenadas = { latitud: 40.414721, longitud: -3.683593 };
     await servicio.darAltaPorCoordenadas(token, coordenadas);
 
-    // WHEN: intenta dar de alta de nuevo las mismas coordenadas
-    await servicio.darAltaPorCoordenadas(token, coordenadas);
-
-    // THEN: no se añade una segunda fila para el mismo usuario
+    // WHEN + THEN: intenta dar de alta de nuevo las mismas coordenadas,
+    // no se añade una segunda fila para el mismo usuario
+    // y lanza PlaceAlreadyAddedException
+    await expect(
+      servicio.darAltaPorCoordenadas(token, coordenadas),
+    ).rejects.toThrow(PlaceAlreadyAddedException);
     expect(await lugaresDe(usuario.id)).toHaveLength(1);
   });
 
