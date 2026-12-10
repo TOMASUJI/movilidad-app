@@ -4,7 +4,9 @@
 
 // ###### BLOQUE 1 ###### Imports y vaciar la base de datos
 import { randomUUID } from 'node:crypto';                                    // Generador de textos aleatorios únicos (para los tokens)
-import type { ModoTransporte, PrismaClient, TipoMotor } from '../../src/generated/prisma/client.js';   // El cliente que generó Prisma con nuestro esquema
+import type { PrismaClient, TipoMotor } from '../../src/generated/prisma/client.js';   // El cliente que generó Prisma con nuestro esquema
+import { RunHelpers } from 'rxjs/testing';
+import type { ModoTransporte, SolicitudCosteRuta } from '../../src/rutas/domain/ruta.js';
 
 // Deja las tablas vacías. Se llama antes de CADA prueba, para que todas empiecen igual.
 
@@ -102,31 +104,54 @@ export async function crearLugar(prisma: PrismaClient, idUsuario: string, datos:
   });
 }
 
-interface DatosRutaPrueba {
-  idOrigen: string;
-  idDestino: string;
-  idVehiculo?: string;
-  tipo: string;
-  modo: ModoTransporte;
-  distanciaKm: number;
-  duracionMinutos: number;
-  coste: number;
-  trayecto: Array<[number, number]>;
+
+
+
+// Hace de openrouteservice sin llamar a internet. Si se indica otra distancia,
+// ajusta el tiempo proporcionalmente a la estimación habitual de 2,3 km en 9 min.
+export function calculadorRutasFalso(distanciaKm = 2.3) {
+  return {
+        distanciaKm,
+        duracionMinutos: Math.ceil((distanciaKm * 9) / 2.3)
+  };
 }
 
-export async function crearRuta(prisma: PrismaClient, idUsuario: string, datos: DatosRutaPrueba) {
-  return prisma.ruta.create({
-    data: {
-      idUsuario,
-      idOrigen: datos.idOrigen,
-      idDestino: datos.idDestino,
-      idVehiculo: datos.idVehiculo,
-      tipo: datos.tipo,
-      modo: datos.modo,
-      distanciaKm: datos.distanciaKm,
-      duracionMinutos: datos.duracionMinutos,
-      coste: datos.coste,
-      trayecto: datos.trayecto,
+// Datos de ejemplo basados en cuatro gasolineras visibles en el mapa de Cuatro Caminos.
+export const respuestaMinisterioPrueba = {
+  Fecha: '16/10/2026 0:41:22',
+  ListaEESSPrecio: [
+    { 'Rótulo': 'GALP', Municipio: 'Madrid', IDProvincia: '28', PrecioProducto: '1,490' },
+    { 'Rótulo': 'BP', Municipio: 'Madrid', IDProvincia: '28', PrecioProducto: '1,590' },
+    { 'Rótulo': 'REPSOL', Municipio: 'Madrid', IDProvincia: '28', PrecioProducto: '1,570' },
+    { 'Rótulo': 'REPSOL', Municipio: 'Madrid', IDProvincia: '28', PrecioProducto: '' },
+  ],
+  ResultadoConsulta: 'OK',
+};
+
+export const respuestaReePrueba = {
+  included: [
+    { type: 'Precio mercado spot', id: '600', attributes: { title: 'Precio mercado spot', values: [{ value: 100 }] } },
+    {
+      type: 'PVPC',
+      id: '1001',
+      attributes: {
+        title: 'PVPC',
+        values: [
+          { value: 196.93, datetime: '2026-10-16T00:00:00.000+02:00' },
+          { value: 182.79, datetime: '2026-10-16T01:00:00.000+02:00' },
+          { value: 174.69, datetime: '2026-10-16T02:00:00.000+02:00' },
+        ],
+      },
     },
-  });
+  ],
+};
+
+interface DatosRutaPrueba {
+  modo: ModoTransporte;
+  distanciaKm?: number;
+}
+
+export function crearRuta(datos: DatosRutaPrueba): SolicitudCosteRuta {
+  const calculada = calculadorRutasFalso(datos.distanciaKm);
+  return { distanciaKm: calculada.distanciaKm, modo: datos.modo };
 }
