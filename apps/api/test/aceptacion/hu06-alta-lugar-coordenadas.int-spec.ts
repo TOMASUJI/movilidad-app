@@ -12,7 +12,7 @@ import { NotLoggedInUserException } from '../../src/usuarios/domain/excepciones.
 import { LugaresService } from '../../src/lugares/application/lugares.service.js';
 import { PrismaLugarRepository } from '../../src/lugares/infrastructure/prisma-lugar.repository.js';
 import type { Geocodificador } from '../../src/lugares/application/ports/geocodificador.js';
-import { InvalidCoordinatesException, PlaceAlreadyAddedException } from '../../src/lugares/domain/excepciones.js';
+import { CoordinatesOutOfBoundsException, InvalidCoordinatesException, PlaceAlreadyAddedException } from '../../src/lugares/domain/excepciones.js';
 import type { Coordenadas } from '../../src/lugares/domain/lugar.js';
 import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memoria-registro-procesos.js';
 
@@ -156,10 +156,10 @@ describe('HU06 · Alta de lugar por coordenadas', () => {
     // GIVEN: Ana tiene sesión iniciada y no tiene lugares
     const { usuario, token } = await usuarioConSesion();
 
-    // WHEN + THEN: las dos coordenadas fuera de rango lanzan InvalidCoordinatesException
+    // WHEN + THEN: las dos coordenadas fuera de rango lanzan CoordinatesOutOfBoundsException
     await expect(
       servicio.darAltaPorCoordenadas(token, { latitud: 180.53534, longitud: 230.646746 }),
-    ).rejects.toThrow(InvalidCoordinatesException);
+    ).rejects.toThrow(CoordinatesOutOfBoundsException);
     expect(await lugaresDe(usuario.id)).toHaveLength(0);
   });
 
@@ -167,10 +167,10 @@ describe('HU06 · Alta de lugar por coordenadas', () => {
     // GIVEN: Ana tiene sesión iniciada y no tiene lugares
     const { usuario, token } = await usuarioConSesion();
 
-    // WHEN + THEN: latitud 91 lanza InvalidCoordinatesException aunque la longitud sea válida
+    // WHEN + THEN: latitud 91 lanza CoordinatesOutOfBoundsException aunque la longitud sea válida
     await expect(
       servicio.darAltaPorCoordenadas(token, { latitud: 91, longitud: 10 }),
-    ).rejects.toThrow(InvalidCoordinatesException);
+    ).rejects.toThrow(CoordinatesOutOfBoundsException);
     expect(await lugaresDe(usuario.id)).toHaveLength(0);
   });
 
@@ -178,10 +178,10 @@ describe('HU06 · Alta de lugar por coordenadas', () => {
     // GIVEN: Ana tiene sesión iniciada y no tiene lugares
     const { usuario, token } = await usuarioConSesion();
 
-    // WHEN + THEN: longitud 181 lanza InvalidCoordinatesException aunque la latitud sea válida
+    // WHEN + THEN: longitud 181 lanza CoordinatesOutOfBoundsException aunque la latitud sea válida
     await expect(
       servicio.darAltaPorCoordenadas(token, { latitud: 10, longitud: 181 }),
-    ).rejects.toThrow(InvalidCoordinatesException);
+    ).rejects.toThrow(CoordinatesOutOfBoundsException);
     expect(await lugaresDe(usuario.id)).toHaveLength(0);
   });
 
