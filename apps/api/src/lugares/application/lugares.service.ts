@@ -28,24 +28,13 @@ export class LugaresService {
     const idUsuario = usuario.id;
 
     // Verificamos si las coordenadas que se pasan son números
-    if (
-      coordenadas == null ||
-      typeof coordenadas.latitud !== 'number' ||
-      !Number.isFinite(coordenadas.latitud) ||
-      typeof coordenadas.longitud !== 'number' ||
-      !Number.isFinite(coordenadas.longitud)
-    ) {
+    if ( this.verificarCoordenadaNumero(coordenadas)) {
       throw new InvalidCoordinatesException();
     }
 
     // Verficamos si están dentro de los límites latitud [-90,90]
     // longitud [-180, 180]
-    if (
-      coordenadas.latitud < -90 ||
-      coordenadas.latitud > 90 ||
-      coordenadas.longitud < -180 ||
-      coordenadas.longitud > 180
-    ) {
+    if (this.verificarDentroDeLimites(coordenadas.latitud, coordenadas.longitud)) {
       throw new CoordinatesOutOfBoundsException();
     }
 
@@ -60,6 +49,14 @@ export class LugaresService {
       longitud: coordenadas.longitud,
     });
 
+  }
+
+  private verificarCoordenadaNumero(coordenadas: Coordenadas): boolean{
+    return (coordenadas == null || typeof coordenadas.latitud !== 'number' || !Number.isFinite(coordenadas.latitud) || typeof coordenadas.longitud !== 'number' || !Number.isFinite(coordenadas.longitud))
+  }
+
+  private verificarDentroDeLimites(latitud: number, longitud: number): boolean {
+    return latitud < -90 || latitud > 90 || longitud < -180 || longitud > 180
   }
 
   // HU07: da de alta un lugar a partir de su topónimo ("Parque de El Retiro")
