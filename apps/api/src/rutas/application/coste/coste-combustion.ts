@@ -5,10 +5,10 @@ import { EstrategiaCoste } from "./estrategia-coste.js";
 export class CosteCombustion implements EstrategiaCoste{
   // Le pasamos el puerto de precios y el consumo del vehiculo
   // para que pueda calcular el coste del combustible
-  constructor(readonly precios: PreciosCombustible, readonly consumoLitros100km: number) {}
+  constructor(readonly precios: PreciosCombustible) {}
 
 
-  calcular(ruta: SolicitudCosteRuta): Promise<Coste> {
+  calcular(solicitud: SolicitudCosteRuta): Promise<Coste> {
     throw new Error("No implementado (HU16)");
   }
 
