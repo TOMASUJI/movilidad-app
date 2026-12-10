@@ -8,7 +8,7 @@ import type { LugarRepository } from './ports/lugar.repository.js';
 import type { Geocodificador } from './ports/geocodificador.js';
 import type { SesionService } from '../../usuarios/application/sesion.service.js';
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js';
-import { InvalidCoordinatesException, PlaceAlreadyAddedException } from '../domain/excepciones.js';
+import { CoordinatesOutOfBoundsException, InvalidCoordinatesException, PlaceAlreadyAddedException } from '../domain/excepciones.js';
 
 
 // ###### BLOQUE 2 ###### La clase
@@ -27,22 +27,31 @@ export class LugaresService {
     const usuario = await this.sesion.usuarioDeSesion(token);
     const idUsuario = usuario.id;
 
-    // Verificar si la latitud y longitud es valida, y si están dentro de los límites
-    if (coordenadas.latitud < -90 || coordenadas.latitud > 90 || coordenadas.longitud < -180 || coordenadas.longitud > 180){
+    // Verificamos si las coordenadas que se pasan son números
+    if (
+      coordenadas == null ||
+      typeof coordenadas.latitud !== 'number' ||
+      !Number.isFinite(coordenadas.latitud) ||
+      typeof coordenadas.longitud !== 'number' ||
+      !Number.isFinite(coordenadas.longitud)
+    ) {
       throw new InvalidCoordinatesException();
     }
 
-    // Verificar si el lugar no está guardado en la base de datos
-    if (null != this.lugares.buscarPorCoordenada(idUsuario, coordenadas) ){
+    // Verficamos si están dentro de los límites latitud [-90,90]
+    // longitud [-180, 180]
+    if (
+      coordenadas.latitud < -90 ||
+      coordenadas.latitud > 90 ||
+      coordenadas.longitud < -180 ||
+      coordenadas.longitud > 180
+    ) {
+      throw new CoordinatesOutOfBoundsException();
+    }
+
+    // Verificamos si no se ha añadido anteriormente el lugar
+    if (await this.lugares.buscarPorCoordenada(idUsuario, coordenadas) !== null) {
       throw new PlaceAlreadyAddedException();
-    }
-
-    // Se valida si las coordenadas son números
-    if ( typeof coordenadas.latitud !== 'number' ||
-        !Number.isFinite(coordenadas.latitud) ||
-        typeof coordenadas.longitud !== 'number' ||
-        !Number.isFinite(coordenadas.longitud) ){
-      throw new InvalidCoordinatesException();
     }
 
     return this.lugares.guardar(idUsuario, {
