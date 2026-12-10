@@ -2,12 +2,12 @@
 // Dice QUÉ se puede hacer; CÓMO (Prisma + PostgreSQL) lo decide su adaptador.
 // No sabe nada de sesiones ni tokens: eso lo resuelve el servicio antes de llamarlo.
 
-import type { DatosLugar, Lugar } from '../../domain/lugar.js';
+import type { Coordenadas, DatosLugar, Lugar } from '../../domain/lugar.js';
 
 export interface LugarRepository {
   guardar(idUsuario: string, datos: DatosLugar): Promise<Lugar>;   // HU06 y HU07: dar de alta
   listarDeUsuario(idUsuario: string): Promise<Lugar[]>;             // HU08: sus lugares
-  buscarPorId(id: string): Promise<Lugar | null>;                   // HU09 y HU10: ¿existe y es suyo?
+  buscarPorCoordenada(coordenada: Coordenadas): Promise<Lugar | null>;                   // HU09 y HU10: ¿existe y es suyo?
   actualizar(lugar: Lugar): Promise<Lugar>;                         // HU10 (alias) y HU25 (favorito)
   eliminar(id: string): Promise<void>;                              // HU09
 }

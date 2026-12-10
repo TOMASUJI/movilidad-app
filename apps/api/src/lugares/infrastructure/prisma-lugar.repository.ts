@@ -3,7 +3,7 @@
 
 // ###### BLOQUE 1 ###### Imports
 import type { PrismaClient } from '../../generated/prisma/client.js';
-import type { DatosLugar, Lugar } from '../domain/lugar.js';
+import type { Coordenadas, DatosLugar, Lugar } from '../domain/lugar.js';
 import type { LugarRepository } from '../application/ports/lugar.repository.js';
 
 // ###### BLOQUE 2 ###### La clase
@@ -19,8 +19,8 @@ export class PrismaLugarRepository implements LugarRepository {
     throw new Error('No implementado (HU08)');
   }
 
-  async buscarPorId(id: string): Promise<Lugar | null> {
-    throw new Error('No implementado (HU09)');
+  async buscarPorCoordenada(coordenada: Coordenadas): Promise<Lugar | null> {
+    throw new Error('No implementado (HU09, HU06)');
   }
 
   async actualizar(lugar: Lugar): Promise<Lugar> {
