@@ -19,8 +19,8 @@ export class PrismaLugarRepository implements LugarRepository {
     throw new Error('No implementado (HU08)');
   }
 
-  async buscarPorCoordenada(coordenada: Coordenadas): Promise<Lugar | null> {
-    throw new Error('No implementado (HU09, HU06)');
+  async buscarPorCoordenada(idUsuario: string, coordenada: Coordenadas): Promise<Lugar | null> {
+    return this.prisma.lugar.findFirst({where: {idUsuario, latitud:coordenada.latitud, longitud: coordenada.longitud}});
   }
 
   async actualizar(lugar: Lugar): Promise<Lugar> {
