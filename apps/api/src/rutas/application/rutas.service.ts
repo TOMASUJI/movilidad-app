@@ -1,4 +1,3 @@
-import e from "express";
 import { Ruta, TipoMotor } from "../../generated/prisma/browser.js";
 import { DatosRuta, RutaCalculada, SolicitudRuta } from "../domain/ruta.js";
 import { Coste } from "../domain/coste.js";
