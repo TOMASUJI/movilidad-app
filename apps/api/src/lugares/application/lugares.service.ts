@@ -33,7 +33,8 @@ export class LugaresService {
 
   // HU08: lista los lugares del usuario logueado
   async listar(token: string): Promise<Lugar[]> {
-    throw new Error('No implementado (HU08)');
+    await this.sesion.usuarioDeSesion(token);       // 1. ¿quién es? (sin sesión → NotLoggedInUserException)
+    throw new Error('No implementado (HU08)');      // 2. Se completará en EV8.1
   }
 
   // HU09: elimina un lugar del usuario logueado si no se está usando
