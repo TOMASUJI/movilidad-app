@@ -1,8 +1,10 @@
 // Entidades del dominio de ruta (R4)
 // ###### BLOQUE 1 ###### El tipo de como va realizar la ruta
- // Mismos valores que el enum TipoTransporte de schema.prisma: lo que devuelve Prisma encaja sin convertir.
-export type ModoTransporte = 'Coche' | 'A pie' | 'Bicicleta'
+ // Mismos valores que el enum ModoTransporte de schema.prisma: lo que devuelve Prisma encaja sin convertir.
+export type ModoTransporte = 'COCHE' | 'A_PIE' | 'BICICLETA'
 
+// Mismos valores que el enum TipoRuta de schema.prisma: lo que devuelve Prisma encaja sin convertir
+export type TipoRuta = 'RAPIDA' | 'CORTA' | 'ECONOMICA' | 'ECOLOGICA'
 // ###### BLOQUE 2 ###### La ruta (una fila de la tabla "rutas")
 export interface Ruta {
   id: string;
@@ -10,9 +12,12 @@ export interface Ruta {
   idOrigen: string;  // id de lugares guardados porque para guardar una ruta se necesita que los lugares esten guardados
   idDestino: string;
   nombre: string;
+  tipo: string;
   modo: ModoTransporte;
+  idVehiculo?: string;
   distanciaKm: number;
   duracionMinutos: number;
+  coste: number;
   trayecto: Array<[number, number]>;
   favorito: boolean;
 }
@@ -59,6 +64,7 @@ export interface DatosRuta {
 // ###### BLOQUE 6 ###### Datos necesarios para hacer el calculo del coste de la ruta
 export interface SolicitudCosteRuta {
   distanciaKm: number;
+  duracionMinutos: number;
   modo: ModoTransporte;
 }
 
