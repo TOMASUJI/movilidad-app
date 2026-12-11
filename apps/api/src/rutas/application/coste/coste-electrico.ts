@@ -1,3 +1,4 @@
+import { PreciosElectricidad } from "../../../precios/application/ports/precios-electricidad.js";
 import { Coste } from "../../domain/coste.js";
 import { SolicitudCosteRuta } from "../../domain/ruta.js";
 import { EstrategiaCoste } from "./estrategia-coste.js";
