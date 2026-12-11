@@ -24,7 +24,7 @@ model Usuario {
   sesiones          Sesion[]                                                          // Un usuario tiene 0..* sesiones
   vehiculos         Vehiculo[]                                                        // Un usuario tiene 0..* vehículos
   lugares           Lugar[]                                                           // Un usuario tiene 0..* lugares
-    rutas Ruta[]
+  rutas Ruta[]
 
 
   @@map("usuarios")                                                                   // Nombre de la tabla en PostgreSQL
@@ -95,13 +95,20 @@ enum ModoTransporte {
   BICICLETA
 }
 
+enum TipoRuta {
+  RAPIDA
+  CORTA
+  ECONOMICA
+  ECOLOGICA
+}
+
 model Ruta {
   id              String         @id @default(uuid()) @db.Uuid
   idUsuario       String         @map("id_usuario") @db.Uuid
-  idOrigen        String        @map("id_origen") @db.Uuid
-  idDestino       String        @map("id_destino") @db.Uuid
+  idOrigen        String         @map("id_origen") @db.Uuid
+  idDestino       String         @map("id_destino") @db.Uuid
   idVehiculo      String?        @map("id_vehiculo") @db.Uuid
-  tipo            String         @db.VarChar(30)      // ver nota abajo
+  tipo            TipoRuta       @map("tipo")
   modo            ModoTransporte @map("modo_transporte")
   distanciaKm     Float          @map("distancia_km")
   duracionMinutos Int            @map("duracion_minutos")
