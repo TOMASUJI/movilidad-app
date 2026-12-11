@@ -5,7 +5,6 @@
 // ###### BLOQUE 1 ###### Imports y vaciar la base de datos
 import { randomUUID } from 'node:crypto';                                    // Generador de textos aleatorios únicos (para los tokens)
 import type { PrismaClient, TipoMotor } from '../../src/generated/prisma/client.js';   // El cliente que generó Prisma con nuestro esquema
-import { RunHelpers } from 'rxjs/testing';
 import type { ModoTransporte, SolicitudCosteRuta } from '../../src/rutas/domain/ruta.js';
 
 // Deja las tablas vacías. Se llama antes de CADA prueba, para que todas empiecen igual.
@@ -153,5 +152,5 @@ interface DatosRutaPrueba {
 
 export function crearRuta(datos: DatosRutaPrueba): SolicitudCosteRuta {
   const calculada = calculadorRutasFalso(datos.distanciaKm);
-  return { distanciaKm: calculada.distanciaKm, modo: datos.modo };
+  return { distanciaKm: calculada.distanciaKm, modo: datos.modo, duracionMinutos: calculada.duracionMinutos };
 }
