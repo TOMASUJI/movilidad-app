@@ -18,7 +18,7 @@ export interface Ruta {
   distanciaKm: number;
   duracionMinutos: number;
   coste: number;
-  trayecto: Array<[number, number]>;
+  trayecto: LineaRuta;
   favorito: boolean;
 }
 
@@ -43,12 +43,17 @@ export interface SolicitudRuta {
   modo: ModoTransporte;
 }
 
+export interface LineaRuta {
+  type: 'LineString';
+  coordinates: [number, number][];
+}
+
 // ###### BLOQUE 4 ###### Lo que devuelve la API de rutas
 // (salida del cálculo, aún sin guardar)
 export interface RutaCalculada {
   distanciaKm: number;
   duracionMinutos: number;
-  trayecto: Array<[number, number]>;
+  trayecto: LineaRuta;
 }
 
 // ###### BLOQUE 5 ###### Los datos que se piden al querer guardar una ruta (HU22)
