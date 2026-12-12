@@ -1,8 +1,8 @@
-import type { Ruta } from '../../domain/ruta.js';
+import type { DatosRuta, Ruta } from '../../domain/ruta.js';
 
 export interface RutaRepository {
   // Guardar la ruta
-  guardar(idUsuario: string, datos: Ruta): Promise<Ruta>
+  guardar(idUsuario: string, datos: DatosRuta): Promise<Ruta>;
 
   // Buscar la ruta por su id
   buscarPorId(idUsuario: string, id: string): Promise<Ruta | null>;

@@ -11,13 +11,12 @@ export interface Ruta {
   idUsuario: string;
   idOrigen: string;  // id de lugares guardados porque para guardar una ruta se necesita que los lugares esten guardados
   idDestino: string;
-  nombre: string;
-  tipo: string;
+  idVehiculo: string | null;
+  tipo: TipoRuta;
   modo: ModoTransporte;
-  idVehiculo?: string;
   distanciaKm: number;
   duracionMinutos: number;
-  coste: number;
+  coste: number | null;
   trayecto: LineaRuta;
   favorito: boolean;
 }

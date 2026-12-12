@@ -3,11 +3,11 @@
 
 //###### BLOQUE 1 ######
 // imports e interfaz
-import { Coordenadas } from '../../../lugares/domain/lugar.js';
-import type { ModoTransporte, Ruta } from '../../domain/ruta.js';
+import type { Coordenadas } from '../../../lugares/domain/lugar.js';
+import type { ModoTransporte, RutaCalculada } from '../../domain/ruta.js';
 
 export interface CalculadorRutas {
-  calcular(origen: Coordenadas, destino: Coordenadas, modo: ModoTransporte): Promise<Ruta>;
+  calcular(origen: Coordenadas, destino: Coordenadas, modo: ModoTransporte): Promise<RutaCalculada>;
 }
 
 //###### BLOQUE 2 ######
