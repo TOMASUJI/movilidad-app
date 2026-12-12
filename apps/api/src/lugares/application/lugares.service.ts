@@ -10,20 +10,22 @@ import type { SesionService } from '../../usuarios/application/sesion.service.js
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js';
 import { NoPlacesOfInterestException } from '../domain/excepciones.js';
 
-
 // ###### BLOQUE 2 ###### La clase
 export class LugaresService {
   constructor(
-    private readonly lugares: LugarRepository,          // Para guardar y leer lugares
-    private readonly sesion: SesionService,             // El "portero": quién es el usuario de un token
-    private readonly geocodificador: Geocodificador,    // HU07: topónimo → coordenadas
-    private readonly procesos: RegistroProcesos,        // HU09: no borrar un lugar que se está usando
+    private readonly lugares: LugarRepository, // Para guardar y leer lugares
+    private readonly sesion: SesionService, // El "portero": quién es el usuario de un token
+    private readonly geocodificador: Geocodificador, // HU07: topónimo → coordenadas
+    private readonly procesos: RegistroProcesos, // HU09: no borrar un lugar que se está usando
   ) {}
 
-    // ###### BLOQUE 3 ###### Casos de uso (cada historia implementa el suyo)
+  // ###### BLOQUE 3 ###### Casos de uso (cada historia implementa el suyo)
 
   // HU06: da de alta un lugar a partir de sus coordenadas (o de un clic en el mapa)
-  async darAltaPorCoordenadas(token: string, coordenadas: Coordenadas): Promise<Lugar> {
+  async darAltaPorCoordenadas(
+    token: string,
+    coordenadas: Coordenadas,
+  ): Promise<Lugar> {
     throw new Error('No implementado (HU06)');
   }
 
@@ -34,11 +36,11 @@ export class LugaresService {
 
   // HU08: lista los lugares del usuario logueado
   async listar(token: string): Promise<Lugar[]> {
-    const usuario = await this.sesion.usuarioDeSesion(token);                  // 1. ¿quién es? (sin sesión → NotLoggedInUserException)
-    const lugares = await this.lugares.listarDeUsuario(usuario.id);            // 2. sus lugares
+    const usuario = await this.sesion.usuarioDeSesion(token); // 1. ¿quién es? (sin sesión → NotLoggedInUserException)
+    const lugares = await this.lugares.listarDeUsuario(usuario.id); // 2. sus lugares
 
-    if(lugares.length === 0){
-      throw new NoPlacesOfInterestException;                                   // 3. no tiene ninguno -> excepción
+    if (lugares.length === 0) {
+      throw new NoPlacesOfInterestException(); // 3. no tiene ninguno -> excepción
     }
 
     return lugares;
@@ -50,7 +52,11 @@ export class LugaresService {
   }
 
   // HU10: pone un alias ("Casa", "Trabajo") a un lugar del usuario logueado
-  async asignarAlias(token: string, idLugar: string, alias: string): Promise<Lugar> {
+  async asignarAlias(
+    token: string,
+    idLugar: string,
+    alias: string,
+  ): Promise<Lugar> {
     throw new Error('No implementado (HU10)');
   }
 }
