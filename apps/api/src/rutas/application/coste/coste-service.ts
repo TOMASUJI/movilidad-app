@@ -1,4 +1,4 @@
-import { Vehiculo } from "../../../generated/prisma/browser.js";
+import { Vehiculo } from "../../../vehiculos/domain/vehiculo.js";
 import { Coste } from "../../domain/coste.js";
 import { SolicitudCosteRuta } from "../../domain/ruta.js";
 
