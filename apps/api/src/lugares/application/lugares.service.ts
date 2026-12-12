@@ -8,7 +8,7 @@ import type { LugarRepository } from './ports/lugar.repository.js';
 import type { Geocodificador } from './ports/geocodificador.js';
 import type { SesionService } from '../../usuarios/application/sesion.service.js';
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js';
-import { NoPlacesOfInterestException } from '../domain/excepciones.js';
+import { CoordinatesOutOfBoundsException, InvalidCoordinatesException, NoPlacesOfInterestException, PlaceAlreadyAddedException } from '../domain/excepciones.js';
 
 // ###### BLOQUE 2 ###### La clase
 export class LugaresService {
@@ -22,13 +22,41 @@ export class LugaresService {
   // ###### BLOQUE 3 ###### Casos de uso (cada historia implementa el suyo)
 
   // HU06: da de alta un lugar a partir de sus coordenadas (o de un clic en el mapa)
-  async darAltaPorCoordenadas(
-    token: string,
-    coordenadas: Coordenadas,
-  ): Promise<Lugar> {
-    throw new Error('No implementado (HU06)');
+  async darAltaPorCoordenadas(token: string, coordenadas: Coordenadas): Promise<Lugar> {
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const idUsuario = usuario.id;
+
+    // Verificamos si las coordenadas que se pasan son números
+    if ( this.noSonCoordenadaNumero(coordenadas)) {
+      throw new InvalidCoordinatesException();
+    }
+
+    // Verficamos si están dentro de los límites latitud [-90,90]
+    // longitud [-180, 180]
+    if (this.estanFueraDeLimites(coordenadas.latitud, coordenadas.longitud)) {
+      throw new CoordinatesOutOfBoundsException();
+    }
+
+    // Verificamos si no se ha añadido anteriormente el lugar
+    if (await this.lugares.buscarPorCoordenada(idUsuario, coordenadas) !== null) {
+      throw new PlaceAlreadyAddedException();
+    }
+
+    return this.lugares.guardar(idUsuario, {
+      nombre: `${coordenadas.latitud}, ${coordenadas.longitud}`,
+      latitud: coordenadas.latitud,
+      longitud: coordenadas.longitud,
+    });
+
   }
 
+  private noSonCoordenadaNumero(coordenadas: Coordenadas): boolean{
+    return (coordenadas == null || typeof coordenadas.latitud !== 'number' || !Number.isFinite(coordenadas.latitud) || typeof coordenadas.longitud !== 'number' || !Number.isFinite(coordenadas.longitud))
+  }
+
+  private estanFueraDeLimites(latitud: number, longitud: number): boolean {
+    return latitud < -90 || latitud > 90 || longitud < -180 || longitud > 180
+  }
   // HU07: da de alta un lugar a partir de su topónimo ("Parque de El Retiro")
   async darAltaPorToponimo(token: string, toponimo: string): Promise<Lugar> {
     throw new Error('No implementado (HU07)');

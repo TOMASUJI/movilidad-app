@@ -1,7 +1,24 @@
 // Excepciones del dominio de lugares de interés (HU06-HU10).
 // Están todas aquí, en la base común, para que cada rama de historia no tenga que añadir las suyas.
 
+
+// HU06: lugar ya guardado
+export class PlaceAlreadyAddedException extends Error {
+  constructor() {
+    super('El lugar ya está guardado.');
+    this.name = 'PlaceAlreadyAddedException';
+  }
+}
+
 // HU06: latitud fuera de [-90, 90] o longitud fuera de [-180, 180]
+export class CoordinatesOutOfBoundsException extends Error {
+  constructor() {
+    super('Las latitud tiene que estar entre -90 y 90 y la longitud entre -180 y 180.');
+    this.name = 'CoordinatesOutOfBoundsException';
+  }
+}
+
+// HU06: las coordenadas están vacías, no són números, con coma
 export class InvalidCoordinatesException extends Error {
   constructor() {
     super('Las coordenadas no son válidas.');
