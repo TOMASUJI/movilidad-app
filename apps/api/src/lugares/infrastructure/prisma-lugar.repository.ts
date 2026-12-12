@@ -17,7 +17,7 @@ export class PrismaLugarRepository implements LugarRepository {
   }
 
   async listarDeUsuario(idUsuario: string): Promise<Lugar[]> {
-    throw new Error('No implementado (HU08)');
+    return this.prisma.lugar.findMany({ where: { idUsuario } });   // Solo los lugares de ese usuario
   }
 
   async buscarPorCoordenada(idUsuario: string, coordenada: Coordenadas): Promise<Lugar | null> {
