@@ -8,7 +8,7 @@ import type { LugarRepository } from './ports/lugar.repository.js';
 import type { Geocodificador } from './ports/geocodificador.js';
 import type { SesionService } from '../../usuarios/application/sesion.service.js';
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js';
-import { CoordinatesOutOfBoundsException, InvalidCoordinatesException, PlaceAlreadyAddedException } from '../domain/excepciones.js';
+import { CoordinatesOutOfBoundsException, InvalidCoordinatesException, NoPlacesOfInterestException, PlaceAlreadyAddedException } from '../domain/excepciones.js';
 
 // ###### BLOQUE 2 ###### La clase
 export class LugaresService {
@@ -56,7 +56,7 @@ export class LugaresService {
 
   private estanFueraDeLimites(latitud: number, longitud: number): boolean {
     return latitud < -90 || latitud > 90 || longitud < -180 || longitud > 180
-
+  }
   // HU07: da de alta un lugar a partir de su topónimo ("Parque de El Retiro")
   async darAltaPorToponimo(token: string, toponimo: string): Promise<Lugar> {
     throw new Error('No implementado (HU07)');
