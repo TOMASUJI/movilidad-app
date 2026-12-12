@@ -24,6 +24,8 @@ model Usuario {
   sesiones          Sesion[]                                                          // Un usuario tiene 0..* sesiones
   vehiculos         Vehiculo[]                                                        // Un usuario tiene 0..* vehículos
   lugares           Lugar[]                                                           // Un usuario tiene 0..* lugares
+  rutas Ruta[]
+
 
   @@map("usuarios")                                                                   // Nombre de la tabla en PostgreSQL
 }
@@ -61,11 +63,14 @@ model Vehiculo {
   favorito  Boolean   @default(false)                                      // Para la HU25 (iteración 3); ya lo dejamos creado
 
   usuario   Usuario   @relation(fields: [idUsuario], references: [id], onDelete: Cascade)
+  rutas Ruta[]
+
 
   @@unique([idUsuario, matricula])                                         // Un usuario no puede repetir matrícula, pero dos usuarios sí pueden tener el mismo coche
   @@map("vehiculos")
 }
 
+// ###### BLOQUE 5 ###### Lugar
 model Lugar {
   id        String   @id @default(uuid()) @db.Uuid
   idUsuario String   @map("id_usuario") @db.Uuid
@@ -76,6 +81,45 @@ model Lugar {
   favorito  Boolean  @default(false)           // HU25 (iteración 3); ya lo dejamos creado, como en Vehiculo
 
   usuario   Usuario  @relation(fields: [idUsuario], references: [id], onDelete: Cascade)
+  rutasOrigen  Ruta[] @relation("RutaOrigen")
+  rutasDestino Ruta[] @relation("RutaDestino")
 
   @@map("lugares")
+}
+
+
+// ###### BLOQUE 6 ###### Ruta
+enum ModoTransporte {
+  COCHE
+  A_PIE
+  BICICLETA
+}
+
+enum TipoRuta {
+  RAPIDA
+  CORTA
+  ECONOMICA
+  ECOLOGICA
+}
+
+model Ruta {
+  id              String         @id @default(uuid()) @db.Uuid
+  idUsuario       String         @map("id_usuario") @db.Uuid
+  idOrigen        String         @map("id_origen") @db.Uuid
+  idDestino       String         @map("id_destino") @db.Uuid
+  idVehiculo      String?        @map("id_vehiculo") @db.Uuid
+  tipo            TipoRuta       @map("tipo")
+  modo            ModoTransporte @map("modo_transporte")
+  distanciaKm     Float          @map("distancia_km")
+  duracionMinutos Int            @map("duracion_minutos")
+  coste           Float?                              // se rellena al calcular el coste (HU16)
+  trayecto        Json
+  favorito        Boolean        @default(false)
+
+  usuario  Usuario   @relation(fields: [idUsuario], references: [id], onDelete: Cascade)
+  origen   Lugar    @relation("RutaOrigen", fields: [idOrigen], references: [id], onDelete: NoAction)
+  destino  Lugar    @relation("RutaDestino", fields: [idDestino], references: [id], onDelete: NoAction)
+  vehiculo Vehiculo? @relation(fields: [idVehiculo], references: [id], onDelete: SetNull)
+
+  @@map("rutas")
 }
