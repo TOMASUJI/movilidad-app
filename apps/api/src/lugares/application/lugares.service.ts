@@ -28,13 +28,13 @@ export class LugaresService {
     const idUsuario = usuario.id;
 
     // Verificamos si las coordenadas que se pasan son números
-    if ( this.verificarCoordenadaNumero(coordenadas)) {
+    if ( this.noSonCoordenadaNumero(coordenadas)) {
       throw new InvalidCoordinatesException();
     }
 
     // Verficamos si están dentro de los límites latitud [-90,90]
     // longitud [-180, 180]
-    if (this.verificarDentroDeLimites(coordenadas.latitud, coordenadas.longitud)) {
+    if (this.estanFueraDeLimites(coordenadas.latitud, coordenadas.longitud)) {
       throw new CoordinatesOutOfBoundsException();
     }
 
@@ -51,11 +51,11 @@ export class LugaresService {
 
   }
 
-  private verificarCoordenadaNumero(coordenadas: Coordenadas): boolean{
+  private noSonCoordenadaNumero(coordenadas: Coordenadas): boolean{
     return (coordenadas == null || typeof coordenadas.latitud !== 'number' || !Number.isFinite(coordenadas.latitud) || typeof coordenadas.longitud !== 'number' || !Number.isFinite(coordenadas.longitud))
   }
 
-  private verificarDentroDeLimites(latitud: number, longitud: number): boolean {
+  private estanFueraDeLimites(latitud: number, longitud: number): boolean {
     return latitud < -90 || latitud > 90 || longitud < -180 || longitud > 180
   }
 
