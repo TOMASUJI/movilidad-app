@@ -7,7 +7,8 @@ import type { Coordenadas, DatosLugar, Lugar } from '../../domain/lugar.js';
 export interface LugarRepository {
   guardar(idUsuario: string, datos: DatosLugar): Promise<Lugar>;   // HU06 y HU07: dar de alta
   listarDeUsuario(idUsuario: string): Promise<Lugar[]>;             // HU08: sus lugares
-  buscarPorCoordenada(idUsuario: string, coordenada: Coordenadas): Promise<Lugar | null>;                   // HU09 y HU10: ¿existe y es suyo?
+  buscarPorCoordenada(idUsuario: string, coordenada: Coordenadas): Promise<Lugar | null>;
+  buscarPorId(id: string): Promise<Lugar | null>;                   // HU09 y HU10
   actualizar(lugar: Lugar): Promise<Lugar>;                         // HU10 (alias) y HU25 (favorito)
   eliminar(id: string): Promise<void>;                              // HU09
 }

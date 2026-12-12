@@ -10,6 +10,7 @@ import type { LugarRepository } from '../application/ports/lugar.repository.js';
 export class PrismaLugarRepository implements LugarRepository {
   constructor(private readonly prisma: PrismaClient) {}       // Recibe la conexión ya abierta
 
+
   // ###### BLOQUE 3 ###### Métodos (cada historia implementa el suyo)
   async guardar(idUsuario: string, datos: DatosLugar): Promise<Lugar> {
     return this.prisma.lugar.create({ data: {...datos, idUsuario} });
@@ -21,6 +22,10 @@ export class PrismaLugarRepository implements LugarRepository {
 
   async buscarPorCoordenada(idUsuario: string, coordenada: Coordenadas): Promise<Lugar | null> {
     return this.prisma.lugar.findFirst({where: {idUsuario, latitud:coordenada.latitud, longitud: coordenada.longitud}});
+  }
+
+  buscarPorId(id: string): Promise<Lugar | null> {
+    throw new Error('No implementado (HU09).');
   }
 
   async actualizar(lugar: Lugar): Promise<Lugar> {
