@@ -114,10 +114,11 @@ model Ruta {
   duracionMinutos Int            @map("duracion_minutos")
   coste           Float?                              // se rellena al calcular el coste (HU16)
   trayecto        Json
+  favorito        Boolean        @default(false)
 
   usuario  Usuario   @relation(fields: [idUsuario], references: [id], onDelete: Cascade)
-  origen   Lugar    @relation("RutaOrigen", fields: [idOrigen], references: [id], onDelete: Restrict)
-  destino  Lugar    @relation("RutaDestino", fields: [idDestino], references: [id], onDelete: Restrict)
+  origen   Lugar    @relation("RutaOrigen", fields: [idOrigen], references: [id], onDelete: NoAction)
+  destino  Lugar    @relation("RutaDestino", fields: [idDestino], references: [id], onDelete: NoAction)
   vehiculo Vehiculo? @relation(fields: [idVehiculo], references: [id], onDelete: SetNull)
 
   @@map("rutas")

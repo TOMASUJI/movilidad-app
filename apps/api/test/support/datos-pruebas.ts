@@ -5,7 +5,12 @@
 // ###### BLOQUE 1 ###### Imports y vaciar la base de datos
 import { randomUUID } from 'node:crypto';                                    // Generador de textos aleatorios únicos (para los tokens)
 import type { PrismaClient, TipoMotor } from '../../src/generated/prisma/client.js';   // El cliente que generó Prisma con nuestro esquema
-import type { ModoTransporte, SolicitudCosteRuta } from '../../src/rutas/domain/ruta.js';
+import type {
+  LineaRuta,
+  ModoTransporte,
+  SolicitudCosteRuta,
+  TipoRuta,
+} from '../../src/rutas/domain/ruta.js';
 
 // Deja las tablas vacías. Se llama antes de CADA prueba, para que todas empiecen igual.
 
@@ -145,12 +150,45 @@ export const respuestaReePrueba = {
   ],
 };
 
-interface DatosRutaPrueba {
+interface DatosCosteRutaPrueba {
   modo: ModoTransporte;
   distanciaKm?: number;
 }
 
-export function crearRuta(datos: DatosRutaPrueba): SolicitudCosteRuta {
+interface DatosRutaPrueba extends DatosCosteRutaPrueba {
+  idOrigen: string;
+  idDestino: string;
+  tipo: TipoRuta;
+  trayecto: LineaRuta;
+  idVehiculo?: string | null;
+  coste?: number | null;
+  favorito?: boolean;
+}
+
+export function solicitudCoste(datos: DatosCosteRutaPrueba): SolicitudCosteRuta {
   const calculada = calculadorRutasFalso(datos.distanciaKm);
   return { distanciaKm: calculada.distanciaKm, modo: datos.modo, duracionMinutos: calculada.duracionMinutos };
+}
+
+export function crearRutaGuardada(prisma: PrismaClient, idUsuario: string, datos: DatosRutaPrueba) {
+  const costeRuta = solicitudCoste(datos);
+
+  return prisma.ruta.create({
+    data: {
+      idUsuario,
+      idOrigen: datos.idOrigen,
+      idDestino: datos.idDestino,
+      idVehiculo: datos.idVehiculo ?? null,
+      tipo: datos.tipo,
+      modo: costeRuta.modo,
+      distanciaKm: costeRuta.distanciaKm,
+      duracionMinutos: costeRuta.duracionMinutos,
+      coste: datos.coste ?? null,
+      favorito: datos.favorito ?? false,
+      trayecto: {
+        type: datos.trayecto.type,
+        coordinates: datos.trayecto.coordinates,
+      },
+    },
+  });
 }
