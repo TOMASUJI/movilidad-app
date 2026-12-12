@@ -56,3 +56,17 @@ export class RouteUnavailableException extends Error {
     this.name = 'RouteUnavailableException';
   }
 }
+
+export class RouteNotFoundException extends Error {
+  constructor() {
+    super('La ruta no se ha encontrado.');
+    this.name = 'RouteNotFoundException';
+  }
+}
+
+export class RouteNotCalculableException extends Error {
+  constructor() {
+    super('La ruta no se ha podido calcular correctamente.');
+    this.name = 'RouteNotCalculableException';
+  }
+}

@@ -61,8 +61,13 @@ export interface RutaCalculada {
 export interface DatosRuta {
   idOrigen: string;
   idDestino: string;
-  nombre: string;
+  tipo: TipoRuta;
   modo: ModoTransporte;
+  idVehiculo?: string;
+  distanciaKm: number;
+  duracionMinutos: number;
+  trayecto: LineaRuta;
+  coste?: number;
 }
 
 // ###### BLOQUE 6 ###### Datos necesarios para hacer el calculo del coste de la ruta
