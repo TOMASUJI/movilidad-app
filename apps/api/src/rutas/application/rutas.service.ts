@@ -19,7 +19,7 @@ export class RutasService {
   }
 
   // HU16 · Coste en euros.
-  private async calcularCoste(token: string, datosRutaCalculada: RutaCalculada): Promise<Coste> {
+  async calcularCoste(token: string, datosRutaCalculada: RutaCalculada): Promise<Coste> {
     throw new Error('No implementado (HU16)');
   }
 
