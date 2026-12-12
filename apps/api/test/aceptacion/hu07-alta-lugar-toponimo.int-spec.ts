@@ -170,7 +170,7 @@ describe('HU07 · Alta de lugar de interés por topónimo', () => {
     const { usuario, token } = await anaConLugaresIniciales();
 
     await expect(servicio.darAltaPorToponimo(token, teruel.nombre))
-      .rejects.toThrow();
+      .rejects.toThrow(/ya está dado de alta/i);
 
     expect(await nombresLugares(usuario.id)).toHaveLength(2);
   });
@@ -189,7 +189,7 @@ describe('HU07 · Alta de lugar de interés por topónimo', () => {
     geocodificador.disponible = false;
 
     await expect(servicio.darAltaPorToponimo(token, 'Parque de El Retiro, Madrid'))
-      .rejects.toThrow();
+      .rejects.toThrow(/geocodificación no disponible/i);
 
     expect(await nombresLugares(usuario.id)).toEqual([teruel.nombre, betancourt.nombre]);
   });
