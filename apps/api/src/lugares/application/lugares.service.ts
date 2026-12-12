@@ -8,6 +8,7 @@ import type { LugarRepository } from './ports/lugar.repository.js';
 import type { Geocodificador } from './ports/geocodificador.js';
 import type { SesionService } from '../../usuarios/application/sesion.service.js';
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js';
+import { NoPlacesOfInterestException } from '../domain/excepciones.js';
 
 
 // ###### BLOQUE 2 ###### La clase
@@ -33,8 +34,14 @@ export class LugaresService {
 
   // HU08: lista los lugares del usuario logueado
   async listar(token: string): Promise<Lugar[]> {
-    const usuario = await this.sesion.usuarioDeSesion(token);       // 1. ¿quién es? (sin sesión → NotLoggedInUserException)
-    return this.lugares.listarDeUsuario(usuario.id);            // 2. sus lugares
+    const usuario = await this.sesion.usuarioDeSesion(token);                  // 1. ¿quién es? (sin sesión → NotLoggedInUserException)
+    const lugares = await this.lugares.listarDeUsuario(usuario.id);            // 2. sus lugares
+
+    if(lugares.length === 0){
+      throw new NoPlacesOfInterestException;                                   // 3. no tiene ninguno -> excepción
+    }
+
+    return lugares;
   }
 
   // HU09: elimina un lugar del usuario logueado si no se está usando
