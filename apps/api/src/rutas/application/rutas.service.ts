@@ -4,7 +4,7 @@ import type { CalculadorRutas } from './ports/calculadora-rutas.js';
 import type { RutaRepository } from './ports/ruta.repository.js';
 import type { FabricaEstrategiaCoste } from './coste/fabrica-estrategia-coste.js';
 import type { Coste } from '../domain/coste.js';
-import type { DatosRuta, Ruta, RutaCalculada, SolicitudRuta } from '../domain/ruta.js';
+import type { DatosRuta, Ruta, RutaCalculada, SolicitudCosteRuta, SolicitudRuta } from '../domain/ruta.js';
 
 export class RutasService {
   constructor(
@@ -19,12 +19,12 @@ export class RutasService {
   }
 
   // HU16 · Coste en euros.
-  async calcularCoste(token: string, datosRutaCalculada: RutaCalculada): Promise<Coste> {
+  async calcularCoste(token: string, datosRutaCalculada: SolicitudCosteRuta): Promise<Coste> {
     throw new Error('No implementado (HU16)');
   }
 
   // HU17 · Calorías (a pie y bici).
-  async calcularCalorias(token: string, datosRutaCalculada: RutaCalculada): Promise<Coste> {
+  async calcularCalorias(token: string, datosRutaCalculada: SolicitudCosteRuta): Promise<Coste> {
     throw new Error('No implementado (HU17)');
   }
 
