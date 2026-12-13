@@ -4,7 +4,12 @@ import type { CalculadorRutas } from './ports/calculadora-rutas.js';
 import type { RutaRepository } from './ports/ruta.repository.js';
 import type { FabricaEstrategiaCoste } from './coste/fabrica-estrategia-coste.js';
 import type { Coste } from '../domain/coste.js';
-import type { DatosRuta, Ruta, RutaCalculada, SolicitudRuta } from '../domain/ruta.js';
+import type { DatosRuta, PuntoRuta, Ruta, RutaCalculada, RutaCandidata, RutaEconomicaCalculada, SolicitudRuta } from '../domain/ruta.js';
+import { Geocodificador } from '../../lugares/application/ports/geocodificador.js';
+import type { VehiculoRepository } from '../../vehiculos/application/ports/vehiculo.repository.js';
+import type { LugarRepository } from '../../lugares/application/ports/lugar.repository.js';
+import { APIConnectionException, InvalidDestinationException, NoVehicleSelectedException, RouteNotCalculableException } from '../domain/excepciones.js';
+import { Coordenadas } from '../../lugares/domain/lugar.js';
 
 export class RutasService {
   constructor(
@@ -12,6 +17,9 @@ export class RutasService {
     private readonly sesion: SesionService,
     private readonly calculadorRutas: CalculadorRutas,
     private readonly fabricaEstrategiaCoste: FabricaEstrategiaCoste,
+    private readonly vehiculos?: VehiculoRepository,
+    private readonly lugares?: LugarRepository,
+    private readonly geocodificador?: Geocodificador
   ) {}
 
   async calcularRuta(token: string, datos: SolicitudRuta): Promise<RutaCalculada> {
@@ -38,5 +46,119 @@ export class RutasService {
 
   async eliminarRuta(token: string, idRuta: string): Promise<void> {
     throw new Error('No implementado (HU24)');
+  }
+
+  // HU20 · Ruta más económica entre dos puntos (consumo + peajes).
+  // Criterio de desempate en costeTotal: menor duracionMinutos y, si persiste, menor distanciaKm.
+  async calcularRutaEconomica(token: string, datos: SolicitudRuta, idVehiculo?: string,): Promise<RutaEconomicaCalculada> {
+    const usuario = await this.sesion.usuarioDeSesion(token);
+
+    // 2. El cálculo económico con combustible/electricidad solo aplica a coche (EI20.5)
+    if (datos.modo !== 'COCHE') {
+      throw new RouteNotCalculableException();
+    }
+
+    // 3. Validar que el usuario tiene vehículos registrados y uno válido seleccionado (EI20.2 y EI20.1)
+    if (!this.vehiculos || !idVehiculo) {
+      throw new NoVehicleSelectedException();
+    }
+    const vehiculosUsuario = await this.vehiculos.listarDeUsuario(usuario.id);
+    const vehiculo = vehiculosUsuario.find((v) => v.id === idVehiculo);
+    if (!vehiculo) {
+      throw new NoVehicleSelectedException();
+    }
+
+    // 4. Resolver coordenadas de origen y destino (EI20.4)
+    const origen = await this.resolverPunto(usuario.id, datos.origen);
+    const destino = await this.resolverPunto(usuario.id, datos.destino);
+
+    // 5. Obtener rutas candidatas de la API externa (EI20.3 y EI20.6)
+    let candidatas: RutaCandidata[];
+    try {
+      candidatas = this.calculadorRutas.calcularAlternativas
+        ? await this.calculadorRutas.calcularAlternativas(origen, destino, datos.modo)
+        : [await this.calculadorRutas.calcular(origen, destino, datos.modo)];
+    } catch (error) {
+      if (error instanceof RouteNotCalculableException || error instanceof APIConnectionException) {
+        throw error;
+      }
+      throw new APIConnectionException();
+    }
+
+    if (candidatas.length === 0) {
+      throw new RouteNotCalculableException();
+    }
+
+    // 6. Calcular coste total (energía + peajes) de cada alternativa y elegir la más barata (EV20.1-EV20.6)
+    const estrategia = this.fabricaEstrategiaCoste.crear(datos.modo, vehiculo);
+    const evaluadas: RutaEconomicaCalculada[] = [];
+
+    for (const candidata of candidatas) {
+      const coste = await estrategia.calcular({
+        distanciaKm: candidata.distanciaKm,
+        duracionMinutos: candidata.duracionMinutos,
+        modo: datos.modo,
+      });
+
+      const costeEnergia = Number(coste.valor.toFixed(2));
+      const costePeajes = Number((candidata.peajeEur ?? 0).toFixed(2));
+      const costeTotal = Number((costeEnergia + costePeajes).toFixed(2));
+
+      evaluadas.push({
+        distanciaKm: candidata.distanciaKm,
+        duracionMinutos: candidata.duracionMinutos,
+        trayecto: candidata.trayecto,
+        costeEnergia,
+        costePeajes,
+        costeTotal,
+        tipoCoste: coste.tipo === 'ELECTRICIDAD' ? 'ELECTRICIDAD' : 'COMBUSTIBLE',
+      });
+    }
+
+    evaluadas.sort((a, b) => {
+      if (a.costeTotal !== b.costeTotal) return a.costeTotal - b.costeTotal;
+      if (a.duracionMinutos !== b.duracionMinutos) return a.duracionMinutos - b.duracionMinutos;
+      return a.distanciaKm - b.distanciaKm;
+    });
+
+    return evaluadas[0]!;
+  }
+
+  private async resolverPunto(idUsuario: string, punto: PuntoRuta): Promise<Coordenadas> {
+    if (punto.tipo === 'lugar') {
+      if (!punto.idLugar?.trim() || !this.lugares) {
+        throw new InvalidDestinationException();
+      }
+      const lugaresUsuario = await this.lugares.listarDeUsuario(idUsuario);
+      const lugar = lugaresUsuario.find((l) => l.id === punto.idLugar);
+      if (!lugar) {
+        throw new InvalidDestinationException();
+      }
+      return { latitud: lugar.latitud, longitud: lugar.longitud };
+    }
+
+    if (punto.tipo === 'toponimo') {
+      if (!punto.toponimo?.trim() || !this.geocodificador) {
+        throw new InvalidDestinationException();
+      }
+      const encontrado = await this.geocodificador.buscar(punto.toponimo.trim());
+      if (!encontrado) {
+        throw new InvalidDestinationException();
+      }
+      return { latitud: encontrado.latitud, longitud: encontrado.longitud };
+    }
+
+    const { latitud, longitud } = punto;
+    if (
+      !Number.isFinite(latitud) ||
+      !Number.isFinite(longitud) ||
+      latitud < -90 ||
+      latitud > 90 ||
+      longitud < -180 ||
+      longitud > 180
+    ) {
+      throw new InvalidDestinationException();
+    }
+    return { latitud, longitud };
   }
 }
