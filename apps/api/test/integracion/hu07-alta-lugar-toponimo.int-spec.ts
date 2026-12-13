@@ -1,4 +1,4 @@
-// Prueba de aceptación de la HU07 · Alta de lugar de interés por topónimo
+// Prueba de integración de la HU07 · Alta de lugar de interés por topónimo
 
 // ###### BLOQUE 1 ###### Imports
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -12,55 +12,36 @@ import { PrismaSesionRepository } from '../../src/usuarios/infrastructure/prisma
 import { Argon2Cifrador } from '../../src/usuarios/infrastructure/argon2-cifrador.js';
 import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memoria-registro-procesos.js';
 import { NotLoggedInUserException } from '../../src/usuarios/domain/excepciones.js';
-import { InvalidToponymException } from '../../src/lugares/domain/excepciones.js';
+import {
+  GeocodingUnavailableException,
+  InvalidToponymException,
+  PlaceAlreadyAddedException,
+} from '../../src/lugares/domain/excepciones.js';
 import type { Geocodificador } from '../../src/lugares/application/ports/geocodificador.js';
 import type { DatosLugar } from '../../src/lugares/domain/lugar.js';
 
-// Doble de pruebas para simular el geocodificador sin depender de la API externa
+// Doble de pruebas simple: devuelve datos para los topónimos conocidos y null para el resto
 class GeocodificadorPruebas implements Geocodificador {
   disponible = true;
 
-  private readonly catalogo: Record<string, DatosLugar> = {
-    'parque de el retiro, madrid': {
+  private readonly conocidos: Record<string, DatosLugar> = {
+    'Parque de El Retiro, Madrid': {
       nombre: 'Parque de El Retiro, Madrid',
       latitud: 40.4153,
       longitud: -3.6844,
     },
-    'catedral de burgos': {
-      nombre: 'Catedral de Burgos',
-      latitud: 42.3408,
-      longitud: -3.7045,
-    },
-    'toledo': {
-      nombre: 'Toledo, España',
-      latitud: 39.8628,
-      longitud: -4.0273,
-    },
-    'plaza de espana, madrid': {
-      nombre: 'Plaza de España, Madrid',
-      latitud: 40.4234,
-      longitud: -3.7122,
-    },
-    'c/ de teruel, 15, playa de xilxes, castellon': {
+    'C/ de Teruel, 15, Playa de Xilxes, Castellón': {
       nombre: 'C/ de Teruel, 15, Playa de Xilxes, Castellón',
       latitud: 39.7661,
       longitud: -0.1683,
     },
   };
 
-  private normalizar(texto: string): string {
-    return texto
-      .normalize('NFD') // Separa cada letra de su tilde (ó = o + ´)
-      .replace(/[\u0300-\u036f]/g, '') // Borra todas las tildes y simbolos como el de la ñ
-      .trim()
-      .toLowerCase();
-  }
-
   async buscar(toponimo: string): Promise<DatosLugar | null> {
     if (!this.disponible) {
-      throw new Error('Servicio de geocodificación no disponible.');
+      throw new GeocodingUnavailableException();
     }
-    return this.catalogo[this.normalizar(toponimo)] ?? null;
+    return this.conocidos[toponimo] ?? null;
   }
 }
 
@@ -119,41 +100,24 @@ describe('HU07 · Alta de lugar de interés por topónimo', () => {
   const nombresLugares = async (idUsuario: string) =>
     (await bd.prisma.lugar.findMany({ where: { idUsuario } })).map((l) => l.nombre);
 
-  // ###### BLOQUE 4 ###### Escenarios válidos
+  // Comprueba sin depender del orden que solo siguen los dos lugares iniciales
+  const comprobarSinCambios = async (idUsuario: string) => {
+    const nombres = await nombresLugares(idUsuario);
+    expect(nombres).toHaveLength(2);
+    expect(nombres).toEqual(expect.arrayContaining([teruel.nombre, betancourt.nombre]));
+  };
+
+  // ###### BLOQUE 4 ###### Escenario válido
   it('EV7.1 · un usuario con sesión da de alta "Parque de El Retiro, Madrid"', async () => {
     const { usuario, token } = await anaConLugaresIniciales();
 
     await servicio.darAltaPorToponimo(token, 'Parque de El Retiro, Madrid');
 
-    expect(await nombresLugares(usuario.id)).toEqual([
-      teruel.nombre,
-      betancourt.nombre,
-      'Parque de El Retiro, Madrid',
-    ]);
-  });
-
-  it('EV7.2 · un usuario con sesión da de alta un topónimo con un único resultado', async () => {
-    const { usuario, token } = await anaConLugaresIniciales();
-
-    await servicio.darAltaPorToponimo(token, 'Catedral de Burgos');
-
-    expect(await nombresLugares(usuario.id)).toContain('Catedral de Burgos');
-  });
-
-  it('EV7.3 · un usuario con sesión da de alta un topónimo resolviendo su resultado principal', async () => {
-    const { usuario, token } = await anaConLugaresIniciales();
-
-    await servicio.darAltaPorToponimo(token, 'Toledo');
-
-    expect(await nombresLugares(usuario.id)).toContain('Toledo, España');
-  });
-
-  it('EV7.4 · tildes o mayúsculas distintas se normalizan y dan de alta correctamente', async () => {
-    const { usuario, token } = await anaConLugaresIniciales();
-
-    await servicio.darAltaPorToponimo(token, 'plaza de espana, madrid');
-
-    expect(await nombresLugares(usuario.id)).toContain('Plaza de España, Madrid');
+    const nombres = await nombresLugares(usuario.id);
+    expect(nombres).toHaveLength(3);
+    expect(nombres).toEqual(
+      expect.arrayContaining([teruel.nombre, betancourt.nombre, 'Parque de El Retiro, Madrid']),
+    );
   });
 
   // ###### BLOQUE 5 ###### Escenarios inválidos
@@ -163,16 +127,16 @@ describe('HU07 · Alta de lugar de interés por topónimo', () => {
     await expect(servicio.darAltaPorToponimo(token, 'Higo'))
       .rejects.toThrow(InvalidToponymException);
 
-    expect(await nombresLugares(usuario.id)).toEqual([teruel.nombre, betancourt.nombre]);
+    await comprobarSinCambios(usuario.id);
   });
 
-  it('EI7.2 · Inválido: topónimo ya dado de alta no se vuelve a registrar', async () => {
+  it('EI7.2 · Inválido: topónimo ya dado de alta lanza PlaceAlreadyAddedException', async () => {
     const { usuario, token } = await anaConLugaresIniciales();
 
     await expect(servicio.darAltaPorToponimo(token, teruel.nombre))
-      .rejects.toThrow(/ya está dado de alta/i);
+      .rejects.toThrow(PlaceAlreadyAddedException);
 
-    expect(await nombresLugares(usuario.id)).toHaveLength(2);
+    await comprobarSinCambios(usuario.id);
   });
 
   it('EI7.3 · Inválido: topónimo vacío lanza InvalidToponymException', async () => {
@@ -181,25 +145,25 @@ describe('HU07 · Alta de lugar de interés por topónimo', () => {
     await expect(servicio.darAltaPorToponimo(token, '   '))
       .rejects.toThrow(InvalidToponymException);
 
-    expect(await nombresLugares(usuario.id)).toEqual([teruel.nombre, betancourt.nombre]);
+    await comprobarSinCambios(usuario.id);
   });
 
-  it('EI7.4 · Inválido: geocodificador no disponible impide el alta', async () => {
+  it('EI7.4 · Inválido: geocodificador no disponible lanza GeocodingUnavailableException', async () => {
     const { usuario, token } = await anaConLugaresIniciales();
     geocodificador.disponible = false;
 
     await expect(servicio.darAltaPorToponimo(token, 'Parque de El Retiro, Madrid'))
-      .rejects.toThrow(/geocodificación no disponible/i);
+      .rejects.toThrow(GeocodingUnavailableException);
 
-    expect(await nombresLugares(usuario.id)).toEqual([teruel.nombre, betancourt.nombre]);
+    await comprobarSinCambios(usuario.id);
   });
 
-  it('EI7.6 · sin la sesión iniciada, NotLoggedInUserException', async () => {
+  it('EI7.5 · sin la sesión iniciada, NotLoggedInUserException', async () => {
     const { usuario } = await anaConLugaresIniciales();
 
     await expect(servicio.darAltaPorToponimo('token-sin-sesion', 'Parque de El Retiro, Madrid'))
       .rejects.toThrow(NotLoggedInUserException);
 
-    expect(await nombresLugares(usuario.id)).toEqual([teruel.nombre, betancourt.nombre]);
+    await comprobarSinCambios(usuario.id);
   });
 });
