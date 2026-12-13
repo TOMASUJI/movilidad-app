@@ -4,7 +4,8 @@ import type { CalculadorRutas } from './ports/calculadora-rutas.js';
 import type { RutaRepository } from './ports/ruta.repository.js';
 import type { FabricaEstrategiaCoste } from './coste/fabrica-estrategia-coste.js';
 import type { Coste } from '../domain/coste.js';
-import type { DatosRuta, Ruta, RutaCalculada, SolicitudRuta } from '../domain/ruta.js';
+import type { DatosRuta, Ruta, RutaCalculada, SolicitudCosteRuta, SolicitudRuta } from '../domain/ruta.js';
+import { NoCaloriesAvailableException, RouteUnavailableException } from '../domain/excepciones.js';
 
 export class RutasService {
   constructor(
@@ -19,13 +20,18 @@ export class RutasService {
   }
 
   // HU16 · Coste en euros.
-  async calcularCoste(token: string, datosRutaCalculada: RutaCalculada): Promise<Coste> {
+  async calcularCoste(token: string, datosRutaCalculada: SolicitudCosteRuta): Promise<Coste> {
     throw new Error('No implementado (HU16)');
   }
 
   // HU17 · Calorías (a pie y bici).
-  async calcularCalorias(token: string, datosRutaCalculada: RutaCalculada): Promise<Coste> {
-    throw new Error('No implementado (HU17)');
+  async calcularCalorias(token: string, datosRutaCalculada: SolicitudCosteRuta): Promise<Coste> {
+    await this.sesion.usuarioDeSesion(token);
+    if (datosRutaCalculada.modo === 'COCHE') throw new NoCaloriesAvailableException();
+
+    if (datosRutaCalculada.distanciaKm === 0 && datosRutaCalculada.duracionMinutos === 0) throw new RouteUnavailableException();
+
+    return this.fabricaEstrategiaCoste.crear(datosRutaCalculada.modo).calcular(datosRutaCalculada);
   }
 
   async guardarRuta(token: string, datos: DatosRuta): Promise<Ruta> {
