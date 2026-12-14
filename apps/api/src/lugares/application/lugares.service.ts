@@ -8,7 +8,7 @@ import type { LugarRepository } from './ports/lugar.repository.js';
 import type { Geocodificador } from './ports/geocodificador.js';
 import type { SesionService } from '../../usuarios/application/sesion.service.js';
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js';
-import { CoordinatesOutOfBoundsException, InvalidCoordinatesException, NoPlacesOfInterestException, PlaceAlreadyAddedException } from '../domain/excepciones.js';
+import { CoordinatesOutOfBoundsException, InvalidCoordinatesException, NoPlacesOfInterestException, PlaceAlreadyAddedException, GeocodingUnavailableException, InvalidToponymException } from '../domain/excepciones.js';
 
 // ###### BLOQUE 2 ###### La clase
 export class LugaresService {
@@ -57,9 +57,46 @@ export class LugaresService {
   private estanFueraDeLimites(latitud: number, longitud: number): boolean {
     return latitud < -90 || latitud > 90 || longitud < -180 || longitud > 180
   }
+
   // HU07: da de alta un lugar a partir de su topónimo ("Parque de El Retiro")
   async darAltaPorToponimo(token: string, toponimo: string): Promise<Lugar> {
-    throw new Error('No implementado (HU07)');
+    // 1. Verificar sesión iniciada
+    const usuario = await this.sesion.usuarioDeSesion(token);
+
+    // 2. Validar que el topónimo no esté vacío
+    if (typeof toponimo !== 'string' || toponimo.trim().length === 0) {
+      throw new InvalidToponymException();
+    }
+
+    // 3. Buscar el topónimo en el geocodificador
+    const datosLugar = await this.geocodificador.buscar(toponimo.trim());
+    if (!datosLugar) {
+      throw new InvalidToponymException();
+    }
+
+    // 4. Comprobar validez de las coordenadas devueltas
+    if (
+      this.noSonCoordenadaNumero(datosLugar) ||
+      this.estanFueraDeLimites(datosLugar.latitud, datosLugar.longitud)
+    ) {
+      throw new InvalidToponymException();
+    }
+
+    // 5. Evitar duplicados
+    const lugarExistente = await this.lugares.buscarPorCoordenada(usuario.id, {
+      latitud: datosLugar.latitud,
+      longitud: datosLugar.longitud,
+    });
+    if (lugarExistente !== null) {
+      throw new PlaceAlreadyAddedException();
+    }
+
+    // 6. Guardar y devolver el nuevo lugar
+    return this.lugares.guardar(usuario.id, {
+      nombre: datosLugar.nombre,
+      latitud: datosLugar.latitud,
+      longitud: datosLugar.longitud,
+    });
   }
 
   // HU08: lista los lugares del usuario logueado
