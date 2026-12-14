@@ -34,4 +34,25 @@ export class PrismaRutaRepository implements RutaRepository {
   eliminarRuta(idUsuario: string, id: string): Promise<void> {
     throw new Error("No implementado (HU24)");
   }
+
+  async buscarDuplicada( idUsuario: string, datos: DatosRuta ): Promise<Ruta | null> {
+    const encontrada = await this.prisma.ruta.findFirst({
+      where: {
+        idUsuario,
+        idOrigen: datos.idOrigen,
+        idDestino: datos.idDestino,
+        modo: datos.modo,
+        tipo: datos.tipo,
+      },
+    });
+
+    if (!encontrada) {
+      return null;
+    }
+
+    return {
+      ...encontrada,
+      trayecto: datos.trayecto,
+    };
+  }
 }
