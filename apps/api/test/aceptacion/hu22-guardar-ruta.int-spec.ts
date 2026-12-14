@@ -261,5 +261,4 @@ describe('HU22 · Guardar ruta', () => {
         guardar.mockRestore();
     }
   });
-
 });
