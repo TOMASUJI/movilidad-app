@@ -212,6 +212,31 @@ describe('HU22 · Guardar ruta', () => {
     });
   });
   
-  
+  it('EV22.4 · guarda una ruta con nombre propio', async () => {
+    // GIVEN: usuario con sesión y una ruta calculada con nombre propio
+    const { usuario, token, datos } = await prepararRuta();
+    const datosConNombre = {
+        ...datos,
+        nombre: 'Mi ruta al trabajo',
+    };
+
+    // WHEN: guarda la ruta con ese nombre
+    const creada = await servicio.guardarRuta(token, datosConNombre);
+
+    // THEN: el nombre queda guardado junto con los datos de la ruta
+    const guardadas = await bd.prisma.ruta.findMany({
+        where: { idUsuario: usuario.id },
+    });
+
+    expect(guardadas).toHaveLength(1);
+    expect(guardadas[0]).toMatchObject({
+        id: creada.id,
+        idUsuario: usuario.id,
+        ...datosConNombre,
+    });
+    expect(creada).toMatchObject({
+        nombre: 'Mi ruta al trabajo',
+    });
+  });
 
 });
