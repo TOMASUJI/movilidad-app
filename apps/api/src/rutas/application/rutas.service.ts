@@ -5,7 +5,7 @@ import type { RutaRepository } from './ports/ruta.repository.js';
 import type { FabricaEstrategiaCoste } from './coste/fabrica-estrategia-coste.js';
 import type { Coste } from '../domain/coste.js';
 import type { DatosRuta, Ruta, RutaCalculada, SolicitudRuta } from '../domain/ruta.js';
-
+import { RouteNotAvailableException } from '../domain/excepciones.js';
 export class RutasService {
   constructor(
     private readonly rutas: RutaRepository,
@@ -30,6 +30,10 @@ export class RutasService {
 
   async guardarRuta(token: string, datos: DatosRuta): Promise<Ruta> {
     const usuario = await this.sesion.usuarioDeSesion(token);
+
+    if (!datos || !datos.trayecto) {
+      throw new RouteNotAvailableException();
+    }
 
     return this.rutas.guardar(usuario.id, datos);
   }
