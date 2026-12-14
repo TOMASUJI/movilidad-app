@@ -5,8 +5,23 @@ import type { DatosRuta, Ruta } from '../domain/ruta.js';
 export class PrismaRutaRepository implements RutaRepository {
   constructor(private readonly prisma: PrismaClient) {}       // Recibe la conexión ya abierta
 
-  guardar(idUsuario: string, datos: DatosRuta): Promise<Ruta> {
-    throw new Error("No implementado (HU22)")
+  async guardar(idUsuario: string, datos: DatosRuta): Promise<Ruta> {
+    const guardada = await this.prisma.ruta.create({
+      data: {
+        ...datos,
+        idUsuario,
+        favorito: false,
+        trayecto: {
+          type: datos.trayecto.type,
+          coordinates: datos.trayecto.coordinates,
+        },
+      },
+    });
+
+    return {
+      ...guardada,
+      trayecto: datos.trayecto,
+    };
   }
   buscarPorId(idUsuario: string, id: string): Promise<Ruta | null> {
     throw new Error("No implementado (HU09, HU10)");
