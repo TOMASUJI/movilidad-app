@@ -1,7 +1,7 @@
 // Prueba de aceptación de la HU22 · Guardar ruta
 
 // ###### BLOQUE 1 ###### Imports
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   prepararBaseDatosPruebas,
@@ -211,7 +211,7 @@ describe('HU22 · Guardar ruta', () => {
         ...corta,
     });
   });
-  
+
   it('EV22.4 · guarda una ruta con nombre propio', async () => {
     // GIVEN: usuario con sesión y una ruta calculada con nombre propio
     const { usuario, token, datos } = await prepararRuta();
@@ -237,6 +237,29 @@ describe('HU22 · Guardar ruta', () => {
     expect(creada).toMatchObject({
         nombre: 'Mi ruta al trabajo',
     });
+  });
+
+  it('EI22.5 · si falla el almacenamiento, no guarda la ruta', async () => {
+    // GIVEN: usuario con sesión y una ruta válida, pero el almacenamiento falla
+    const { token, datos } = await prepararRuta();
+    const errorAlmacenamiento = new Error('Almacenamiento no disponible');
+
+    const guardar = vi
+        .spyOn(PrismaRutaRepository.prototype, 'guardar')
+        .mockRejectedValueOnce(errorAlmacenamiento);
+
+    try {
+        // WHEN + THEN: intenta guardar y recibe el error de almacenamiento
+        await expect(
+        servicio.guardarRuta(token, datos),
+        ).rejects.toBe(errorAlmacenamiento);
+
+        // THEN: se intentó guardar, pero no se ha creado ninguna ruta
+        expect(guardar).toHaveBeenCalledTimes(1);
+        expect(await bd.prisma.ruta.count()).toBe(0);
+    } finally {
+        guardar.mockRestore();
+    }
   });
 
 });
