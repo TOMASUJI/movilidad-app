@@ -178,6 +178,40 @@ describe('HU22 · Guardar ruta', () => {
 
     expect(guardadas).toEqual([existente]);
   });
-
   
+  it('EV22.2 · permite guardar los mismos lugares con tipos distintos', async () => {
+    // GIVEN: usuario con sesión y una ruta rápida ya guardada
+    const { usuario, token, datos } = await prepararRuta();
+    const existente = await crearRutaGuardada(bd.prisma, usuario.id, datos);
+
+    const corta: DatosRuta = {
+        ...datos,
+        tipo: 'CORTA',
+        distanciaKm: 2.0,
+        duracionMinutos: 11,
+    };
+
+    // WHEN: guarda una ruta corta entre los mismos lugares
+    const creada = await servicio.guardarRuta(token, corta);
+
+    // THEN: se conservan ambas rutas con sus respectivos datos
+    const guardadas = await bd.prisma.ruta.findMany({
+        where: { idUsuario: usuario.id },
+    });
+
+    expect(guardadas).toHaveLength(2);
+    expect(creada.id).not.toBe(existente.id);
+    expect(
+        guardadas.find((ruta) => ruta.id === existente.id),
+    ).toEqual(existente);
+    expect(
+        guardadas.find((ruta) => ruta.id === creada.id),
+    ).toMatchObject({
+        idUsuario: usuario.id,
+        ...corta,
+    });
+  });
+  
+  
+
 });
