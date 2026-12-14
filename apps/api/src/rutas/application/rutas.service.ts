@@ -5,7 +5,7 @@ import type { RutaRepository } from './ports/ruta.repository.js';
 import type { FabricaEstrategiaCoste } from './coste/fabrica-estrategia-coste.js';
 import type { Coste } from '../domain/coste.js';
 import type { DatosRuta, Ruta, RutaCalculada, SolicitudRuta } from '../domain/ruta.js';
-import { RouteNotAvailableException } from '../domain/excepciones.js';
+import { RouteAlreadySavedException, RouteNotAvailableException } from '../domain/excepciones.js';
 export class RutasService {
   constructor(
     private readonly rutas: RutaRepository,
@@ -35,8 +35,14 @@ export class RutasService {
       throw new RouteNotAvailableException();
     }
 
+    const duplicada = await this.rutas.buscarDuplicada(usuario.id, datos);
+
+    if (duplicada) {
+      throw new RouteAlreadySavedException();
+    }
+
     return this.rutas.guardar(usuario.id, datos);
-  }
+}
 
   async listarRutasUsuario(token: string): Promise<Ruta[]> {
     throw new Error('No implementado (HU23)');
