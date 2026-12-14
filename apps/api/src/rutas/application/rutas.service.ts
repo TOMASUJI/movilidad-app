@@ -29,9 +29,9 @@ export class RutasService {
   }
 
   async guardarRuta(token: string, datos: DatosRuta): Promise<Ruta> {
-    await this.sesion.usuarioDeSesion(token);
+    const usuario = await this.sesion.usuarioDeSesion(token);
 
-    throw new Error('No implementado (HU22)');
+    return this.rutas.guardar(usuario.id, datos);
   }
 
   async listarRutasUsuario(token: string): Promise<Ruta[]> {
