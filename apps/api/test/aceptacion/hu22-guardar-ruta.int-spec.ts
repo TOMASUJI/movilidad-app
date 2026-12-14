@@ -239,7 +239,7 @@ describe('HU22 · Guardar ruta', () => {
     });
   });
 
-  it('EI22.5 · si falla el almacenamiento, no guarda la ruta', async () => {
+  it('EI22.4 · si falla el almacenamiento, no guarda la ruta', async () => {
     // GIVEN: usuario con sesión y una ruta válida, pero el almacenamiento falla
     const { token, datos } = await prepararRuta();
     const errorAlmacenamiento = new Error('Almacenamiento no disponible');
