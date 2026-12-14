@@ -9,6 +9,7 @@ import {
 } from '../support/base-datos-pruebas.js';
 import {
   crearLugar,
+  crearRutaGuardada,
   crearSesion,
   crearUsuario,
   vaciarBaseDatos,
@@ -20,7 +21,7 @@ import type {
   DatosRuta,
   RutaCalculada,
 } from '../../src/rutas/domain/ruta.js';
-import { RouteNotAvailableException } from '../../src/rutas/domain/excepciones.js';
+import { RouteNotAvailableException, RouteAlreadySavedException } from '../../src/rutas/domain/excepciones.js';
 
 import { SesionService } from '../../src/usuarios/application/sesion.service.js';
 import { PrismaUsuarioRepository } from '../../src/usuarios/infrastructure/prisma-usuario.repository.js';
@@ -185,4 +186,59 @@ describe('HU22 · Guardar ruta', () => {
     // THEN: no se ha guardado ninguna ruta
     expect(await bd.prisma.ruta.count()).toBe(0);
   });
+
+  it('EI22.3 · rechaza una ruta que ya está guardada', async () => {
+    // GIVEN: usuario con sesión y una ruta ya guardada
+    const usuario = await crearUsuario(bd.prisma, {
+        correo: 'ana@gmail.com',
+    });
+    const token = await crearSesion(bd.prisma, usuario.id);
+
+    const casa = await crearLugar(bd.prisma, usuario.id, {
+        nombre: 'Cuatro Caminos',
+        alias: 'Casa',
+        latitud: 40.4469,
+        longitud: -3.7037,
+    });
+    const trabajo = await crearLugar(bd.prisma, usuario.id, {
+        nombre: 'Nuevos Ministerios',
+        alias: 'Trabajo',
+        latitud: 40.4466,
+        longitud: -3.6919,
+    });
+
+    const datos: DatosRuta = {
+        idOrigen: casa.id,
+        idDestino: trabajo.id,
+        modo: 'COCHE',
+        tipo: 'RAPIDA',
+        distanciaKm: 2.3,
+        duracionMinutos: 9,
+        trayecto: {
+        type: 'LineString',
+        coordinates: [
+            [-3.7037, 40.4469],
+            [-3.6919, 40.4466],
+        ],
+        },
+    };
+
+    const existente = await crearRutaGuardada(
+        bd.prisma,
+        usuario.id,
+        datos,
+    );
+
+    // WHEN + THEN: intenta guardar la misma ruta y se rechaza
+    await expect(
+        servicio.guardarRuta(token, datos),
+    ).rejects.toThrow(RouteAlreadySavedException);
+
+    // THEN: solo permanece la ruta original, sin modificaciones
+    const guardadas = await bd.prisma.ruta.findMany({
+        where: { idUsuario: usuario.id },
+    });
+
+    expect(guardadas).toEqual([existente]);
+    });
 });
