@@ -31,14 +31,14 @@ describe('CosteElectrico', () => {
         horas: 24,
       }),
     };
-    // @ts-expect-error La estrategia recibirá el vehículo seleccionado en el contrato de HU16.
     const estrategia = new CosteElectrico(precios, vehiculoElectrico);
 
     await expect(estrategia.calcular(solicitud)).resolves.toMatchObject({
       valor: 3,
       unidad: 'EUR',
       tipo: 'ELECTRICIDAD',
-      precioMWh: 200,
+      precioKwh: 0.2,
     });
+    expect(precios.precioMedio).toHaveBeenCalledWith(new Date().toISOString().slice(0, 10));
   });
 });

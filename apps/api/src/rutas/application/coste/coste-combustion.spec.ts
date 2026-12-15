@@ -27,13 +27,12 @@ describe('CosteCombustion', () => {
     const precios: PreciosCombustible = {
       precioMedio: vi.fn().mockResolvedValue({
         combustible: 'gasolina95',
-        idProvincia: '28',
+        idProvincia: null,
         eurosPorLitro: 1.5,
         gasolineras: 4,
         fecha: '2026-12-13',
       }),
     };
-    // @ts-expect-error La estrategia recibirá el vehículo seleccionado en el contrato de HU16.
     const estrategia = new CosteCombustion(precios, vehiculoGasolina);
 
     await expect(estrategia.calcular(solicitud)).resolves.toMatchObject({
@@ -42,5 +41,6 @@ describe('CosteCombustion', () => {
       tipo: 'COMBUSTIBLE',
       precioPorLitro: 1.5,
     });
+    expect(precios.precioMedio).toHaveBeenCalledWith('gasolina95');
   });
 });
