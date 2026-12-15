@@ -247,4 +247,16 @@ describe('HU23 · Listar rutas guardadas', () => {
       NoSavedRoutesException,
     );
   });
+
+  it('EI23.2 · sin sesión iniciada, NotLoggedInUserException', async () => {
+    // GIVEN: una cuenta existente, sin ninguna sesión iniciada
+    await crearUsuario(bd.prisma, {
+      correo: 'ana@gmail.com',
+    });
+
+    // WHEN + THEN: intenta consultar rutas con un token inexistente
+    await expect(
+      servicio.listarRutasUsuario('token-sin-sesion'),
+    ).rejects.toThrow(NotLoggedInUserException);
+  });
 });
