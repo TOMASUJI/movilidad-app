@@ -8,7 +8,12 @@ import type { ModoTransporte, RutaCalculada } from '../../domain/ruta.js';
 
 export interface CalculadorRutas {
   calcular(origen: Coordenadas, destino: Coordenadas, modo: ModoTransporte): Promise<RutaCalculada>;
+
+  // HU18-HU21: varias rutas posibles entre los dos puntos, para que el servicio elija según su criterio
+  calcularAlternativas(origen: Coordenadas, destino: Coordenadas, modo: ModoTransporte): Promise<RutaCalculada[]>;
 }
+
+
 
 //###### BLOQUE 2 ######
 // La llave para Nest

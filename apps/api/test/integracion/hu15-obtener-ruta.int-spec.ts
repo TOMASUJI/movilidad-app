@@ -43,8 +43,10 @@ describe('HU15 · Obtener una ruta entre dos lugares de interés (integración)'
   };
 
   // Sustituye a openrouteservice: apunta con qué lo llaman y devuelve la ruta fija
+
   const calculadorFalso = {
     calcular: vi.fn<CalculadorRutas['calcular']>(),
+    calcularAlternativas: vi.fn<CalculadorRutas['calcularAlternativas']>(),   // La HU15 no la usa
   };
 
   beforeAll(async () => {

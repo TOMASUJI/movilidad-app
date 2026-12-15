@@ -60,6 +60,11 @@ export class OrsCalculadorRutas implements CalculadorRutas {
       trayecto: primera.geometry,
     };
   }
+
+  // HU18 · Varias rutas posibles entre los dos puntos
+  async calcularAlternativas(origen: Coordenadas, destino: Coordenadas, modo: ModoTransporte): Promise<RutaCalculada[]> {
+    throw new Error('No implementado (HU18)');
+  }
 }
 
 // ###### BLOQUE 4 ###### La forma del JSON que devuelve Openrouteservice (solo lo que usamos)

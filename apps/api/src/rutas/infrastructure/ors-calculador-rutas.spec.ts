@@ -3,7 +3,7 @@
 // ###### BLOQUE 1 ###### Imports
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OrsCalculadorRutas } from './ors-calculador-rutas.js';
-import { RouteNotCalculableException } from '../domain/excepciones.js';
+import { APIConnectionException, RouteNotCalculableException } from '../domain/excepciones.js';
 
 // ###### BLOQUE 2 ###### Lo que devolvería Openrouteservice (copia reducida de la respuesta real)
 const respuestaOrs = {
@@ -97,4 +97,44 @@ describe('OrsCalculadorRutas', () => {        // describe('OrsCalculadorRutas', 
       RouteNotCalculableException,
     );
   });
+
+  // ###### BLOQUE 7 ###### calcularAlternativas pide varias rutas y las traduce todas (HU18)
+  it('calcularAlternativas pide rutas alternativas y las traduce todas', async () => {
+    const respuestaConAlternativas = {
+      type: 'FeatureCollection',
+      features: [
+        respuestaOrs.features[0],                         // La misma de antes: 74512,3 m y 3478,9 s
+        {
+          type: 'Feature',
+          geometry: { type: 'LineString', coordinates: [[-0.0513, 39.9864], [-0.3763, 39.4699]] },
+          properties: { summary: { distance: 71200, duration: 3900 } },   // Más corta pero más lenta
+        },
+      ],
+    };
+    const fetchFalso = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(respuestaConAlternativas), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchFalso);
+
+    const rutas = await calculador.calcularAlternativas(castellon, valencia, 'COCHE');
+
+    expect(rutas).toEqual([
+      { distanciaKm: 74.51, duracionMinutos: 58, trayecto: respuestaConAlternativas.features[0].geometry },
+      { distanciaKm: 71.2, duracionMinutos: 65, trayecto: respuestaConAlternativas.features[1].geometry },
+    ]);
+
+    const [, opciones] = fetchFalso.mock.calls[0];
+    expect(JSON.parse(opciones.body).alternative_routes).toEqual({ target_count: 3 });
+  });
+
+
+    // ###### BLOQUE 8 ###### Sin conexión con Openrouteservice, APIConnectionException (HU18)
+  it('si no hay conexión con Openrouteservice, lanza APIConnectionException', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')));
+
+    await expect(calculador.calcularAlternativas(castellon, valencia, 'COCHE')).rejects.toThrow(
+      APIConnectionException,
+    );
+  });
+
 });
