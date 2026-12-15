@@ -160,7 +160,7 @@ describe('HU16 · Coste en euros', () => {
 
     // THEN: el coste se calcula con el precio de la electricidad en €/kWh
     expect(coste).toMatchObject({ tipo: 'ELECTRICIDAD', unidad: 'EUR' });
-    const precioKwh = coste.precioKWh;
+    const precioKwh = coste.precioKwh;
     if (precioKwh === undefined) {
       throw new Error('El coste eléctrico debe incluir el precio por kWh.');
     }
