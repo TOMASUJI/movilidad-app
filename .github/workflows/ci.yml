@@ -29,7 +29,7 @@ jobs:
       - name: Compilación de la API (comprueba tipos, como javac)
         run: npm run build -w apps/api
       - run: npm test
-            - name: Pruebas de integración y aceptación (PostgreSQL 17 con Testcontainers)
+      - name: Pruebas de integración y aceptación (PostgreSQL 17 con Testcontainers)
         run: npm run test:int
         env:
           ORS_API_KEY: ${{ secrets.ORS_API_KEY }}                    # Secret del repositorio, nunca en el código
