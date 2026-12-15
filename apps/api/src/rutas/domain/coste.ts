@@ -18,5 +18,5 @@ export interface Coste {
   // Precios usados en el cálculo. Son opcionales porque cada estrategia
   // rellena solo el suyo: combustión → precioPorLitro, eléctrico → precioMWh.
   precioPorLitro?: number; // €/L
-  precioMWh?: number; // €/MWh (la estrategia lo pasa a €/kWh dividiendo entre 1000)
+  precioKWh?: number; // €/Kwh
 }

@@ -5,6 +5,7 @@ import type { RutaRepository } from './ports/ruta.repository.js';
 import type { FabricaEstrategiaCoste } from './coste/fabrica-estrategia-coste.js';
 import type { Coste } from '../domain/coste.js';
 import type { DatosRuta, Ruta, RutaCalculada, SolicitudRuta } from '../domain/ruta.js';
+import { VehiculoRepository } from '../../vehiculos/application/ports/vehiculo.repository.js';
 
 export class RutasService {
   constructor(
@@ -12,6 +13,7 @@ export class RutasService {
     private readonly sesion: SesionService,
     private readonly calculadorRutas: CalculadorRutas,
     private readonly fabricaEstrategiaCoste: FabricaEstrategiaCoste,
+    private readonly vehiculos: VehiculoRepository,
   ) {}
 
   async calcularRuta(token: string, datos: SolicitudRuta): Promise<RutaCalculada> {
@@ -19,7 +21,7 @@ export class RutasService {
   }
 
   // HU16 · Coste en euros.
-  async calcularCoste(token: string, datosRutaCalculada: RutaCalculada): Promise<Coste> {
+  async calcularCoste(token: string, datosRutaCalculada: RutaCalculada, idVehiculo: string): Promise<Coste> {
     throw new Error('No implementado (HU16)');
   }
 
