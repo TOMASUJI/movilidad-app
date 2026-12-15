@@ -17,6 +17,9 @@ import {
 
 import { RutasService } from '../../src/rutas/application/rutas.service.js';
 import { PrismaRutaRepository } from '../../src/rutas/infrastructure/prisma-ruta.repository.js';
+import { PrismaVehiculoRepository } from '../../src/vehiculos/infrastructure/prisma-vehiculo.repository.js';
+import { PrismaLugarRepository } from '../../src/lugares/infrastructure/prisma-lugar.repository.js';
+import type { Geocodificador } from '../../src/lugares/application/ports/geocodificador.js';
 import type { DatosRuta, RutaCalculada } from '../../src/rutas/domain/ruta.js';
 import {
   RouteNotAvailableException,
@@ -57,11 +60,16 @@ describe('HU22 · Guardar ruta', () => {
       },
     };
 
+    const geocodificador: Geocodificador = { buscar: async () => null };
+
     servicio = new RutasService(
       new PrismaRutaRepository(bd.prisma),
       sesion,
       calculador,
       new FabricaEstrategiaCoste(),
+      new PrismaVehiculoRepository(bd.prisma),
+      new PrismaLugarRepository(bd.prisma),
+      geocodificador,
     );
   });
 
