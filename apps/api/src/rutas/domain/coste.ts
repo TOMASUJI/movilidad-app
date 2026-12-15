@@ -16,7 +16,7 @@ export interface Coste {
   tipo: 'COMBUSTIBLE' | 'ELECTRICIDAD' | 'CALORIAS';
 
   // Precios usados en el cálculo. Son opcionales porque cada estrategia
-  // rellena solo el suyo: combustión → precioPorLitro, eléctrico → precioMWh.
+  // rellena solo el suyo: combustión → precioPorLitro, eléctrico → precioKwh.
   precioPorLitro?: number; // €/L
-  precioKWh?: number; // €/Kwh
+  precioKwh?: number; // €/Kwh
 }
