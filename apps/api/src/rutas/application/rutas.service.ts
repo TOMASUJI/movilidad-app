@@ -9,6 +9,7 @@ import type { VehiculoRepository } from '../../vehiculos/application/ports/vehic
 import type { LugarRepository } from '../../lugares/application/ports/lugar.repository.js';
 import type { Geocodificador } from '../../lugares/application/ports/geocodificador.js';
 import type { Coordenadas } from '../../lugares/domain/lugar.js';
+import { InvalidDestinationException } from '../domain/excepciones.js';
 
 export class RutasService {
   constructor(
@@ -39,7 +40,7 @@ export class RutasService {
     const lugares = await this.lugares.listarDeUsuario(idUsuario);
     const lugar = lugares.find((l) => l.id === punto.idLugar);
     if (!lugar) {
-      throw new Error('No implementado (HU15)');
+      throw new InvalidDestinationException();     // No existe o no es del usuario: no se puede usar como punto
     }
 
     return { latitud: lugar.latitud, longitud: lugar.longitud };
