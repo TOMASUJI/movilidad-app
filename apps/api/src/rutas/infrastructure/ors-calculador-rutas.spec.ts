@@ -27,14 +27,14 @@ const respuestaOrs = {
 };
 
 // ###### BLOQUE 3 ###### Preparación
-describe('OrsCalculadorRutas', () => {
-  const calculador = new OrsCalculadorRutas({
-    apiKey: 'clave-de-prueba',            // Nunca la clave real en una prueba
-    baseUrl: 'https://ors.falso',          // Una dirección falsa: si se llamara a internet, fallaría
+describe('OrsCalculadorRutas', () => {        // describe('OrsCalculadorRutas', () => { ... }) agrupa todas las pruebas del adaptador.
+  const calculador = new OrsCalculadorRutas({ // El objeto que probamos
+    apiKey: 'clave-de-prueba',                // Nunca la clave real en una prueba
+    baseUrl: 'https://ors.falso',             // Una dirección falsa: si se llamara a internet, fallaría
   });
 
-  const castellon = { latitud: 39.9864, longitud: -0.0513 };
-  const valencia = { latitud: 39.4699, longitud: -0.3763 };
+  const castellon = { latitud: 39.9864, longitud: -0.0513 };      //Salida
+  const valencia = { latitud: 39.4699, longitud: -0.3763 };       //Destino
 
   afterEach(() => {
     vi.unstubAllGlobals();                 // Devuelve el fetch real después de cada prueba
@@ -66,7 +66,7 @@ describe('OrsCalculadorRutas', () => {
   });
 
   // ###### BLOQUE 5 ###### Cada modo de transporte usa su perfil de Openrouteservice
-  it.each([
+  it.each([     // it.each es una prueba parametrizada, se ejecuta una vez por cada línea
     ['COCHE', 'driving-car'],
     ['BICICLETA', 'cycling-regular'],
     ['A_PIE', 'foot-walking'],
