@@ -101,7 +101,7 @@ describe('HU23 · Listar rutas guardadas', () => {
   // ###### BLOQUE 4 ###### Escenarios
   // Aquí añadiremos las pruebas.
 
-  it('EV23.1 · muestra la ruta guardada del usuario', async () => {
+  it('EV23.1 / EV23.4 · muestra la ruta guardada del usuario', async () => {
     // GIVEN: usuario con sesión y una ruta guardada entre Casa y Trabajo
     const { usuario, token, casa, trabajo } = await prepararUsuario();
 
@@ -230,5 +230,21 @@ describe('HU23 · Listar rutas guardadas', () => {
       id: rutaManolo.id,
       idUsuario: manolo.usuario.id,
     });
+  });
+
+  it('EI23.1 · sin rutas guardadas, NoSavedRoutesException', async () => {
+    // GIVEN: usuario con sesión iniciada y ninguna ruta guardada
+    const { usuario, token } = await prepararUsuario();
+
+    expect(
+      await bd.prisma.ruta.count({
+        where: { idUsuario: usuario.id },
+      }),
+    ).toBe(0);
+
+    // WHEN + THEN: consulta sus rutas y recibe la excepción
+    await expect(servicio.listarRutasUsuario(token)).rejects.toThrow(
+      NoSavedRoutesException,
+    );
   });
 });
