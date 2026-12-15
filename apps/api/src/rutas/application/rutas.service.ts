@@ -21,6 +21,7 @@ export class RutasService {
   ) {}
 
   async calcularRuta(token: string, datos: SolicitudRuta): Promise<RutaCalculada> {
+    await this.sesion.usuarioDeSesion(token);
     throw new Error('No implementado (HU15)');
   }
 
