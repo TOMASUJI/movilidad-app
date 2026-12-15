@@ -4,10 +4,11 @@ import type { CalculadorRutas } from './ports/calculadora-rutas.js';
 import type { RutaRepository } from './ports/ruta.repository.js';
 import type { FabricaEstrategiaCoste } from './coste/fabrica-estrategia-coste.js';
 import type { Coste } from '../domain/coste.js';
-import type { DatosRuta, Ruta, RutaCalculada, SolicitudRuta } from '../domain/ruta.js';
+import type { DatosRuta, PuntoRuta, Ruta, RutaCalculada, SolicitudRuta } from '../domain/ruta.js';
 import type { VehiculoRepository } from '../../vehiculos/application/ports/vehiculo.repository.js';
 import type { LugarRepository } from '../../lugares/application/ports/lugar.repository.js';
 import type { Geocodificador } from '../../lugares/application/ports/geocodificador.js';
+import type { Coordenadas } from '../../lugares/domain/lugar.js';
 
 export class RutasService {
   constructor(
@@ -21,8 +22,27 @@ export class RutasService {
   ) {}
 
   async calcularRuta(token: string, datos: SolicitudRuta): Promise<RutaCalculada> {
-    await this.sesion.usuarioDeSesion(token);
-    throw new Error('No implementado (HU15)');
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const origen = await this.resolverPunto(usuario.id, datos.origen);    // Lugar guardado → coordenadas
+    const destino = await this.resolverPunto(usuario.id, datos.destino);
+
+    return this.calculadorRutas.calcular(origen, destino, datos.modo);
+  }
+
+  // Convierte un punto de la solicitud en las coordenadas que pide el calculador.
+  // De momento solo lugares guardados del usuario (HU15); topónimos y coordenadas los añadirán las historias que los usen.
+  private async resolverPunto(idUsuario: string, punto: PuntoRuta): Promise<Coordenadas> {
+    if (punto.tipo !== 'lugar') {
+      throw new Error('No implementado: topónimos y coordenadas');
+    }
+
+    const lugares = await this.lugares.listarDeUsuario(idUsuario);
+    const lugar = lugares.find((l) => l.id === punto.idLugar);
+    if (!lugar) {
+      throw new Error('No implementado (HU15)');
+    }
+
+    return { latitud: lugar.latitud, longitud: lugar.longitud };
   }
 
   // HU16 · Coste en euros.
