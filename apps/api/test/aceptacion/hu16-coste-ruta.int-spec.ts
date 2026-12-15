@@ -22,11 +22,16 @@ import { Argon2Cifrador } from '../../src/usuarios/infrastructure/argon2-cifrado
 import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memoria-registro-procesos.js';
 import type { Vehiculo } from '../../src/vehiculos/domain/vehiculo.js';
 import type { DatosVehiculo } from '../../src/vehiculos/domain/vehiculo.js';
+import { LugarRepository } from '../../src/lugares/application/ports/lugar.repository.js';
+import { Geocodificador } from '../../src/lugares/application/ports/geocodificador.js';
+import { PrismaLugarRepository } from '../../src/lugares/infrastructure/prisma-lugar.repository.js';
 
 // ###### BLOQUE 2 ###### Preparación
 describe('HU16 · Coste en euros', () => {
   let bd: BaseDatosPruebas;
   let servicio: RutasService;
+  let lugar: LugarRepository;
+  let geocodificador: Geocodificador;
 
   beforeAll(async () => {
     bd = await prepararBaseDatosPruebas();
@@ -40,6 +45,16 @@ describe('HU16 · Coste en euros', () => {
       new Argon2Cifrador(),
       new MemoriaRegistroProcesos(),
     );
+    lugar = new PrismaLugarRepository(bd.prisma);
+    const geocodificador: Geocodificador = {
+      async buscar(toponimo: string) {
+        return {
+          nombre: toponimo,
+          latitud: 40.414721,
+          longitud: -3.683593,
+        };
+      },
+    };
 
     servicio = new RutasService(
       new PrismaRutaRepository(bd.prisma),
@@ -51,7 +66,7 @@ describe('HU16 · Coste en euros', () => {
         }),
         new ReePreciosElectricidad({ baseUrl: 'https://apidatos.ree.es' }),
       ),
-      new PrismaVehiculoRepository(bd.prisma),
+      new PrismaVehiculoRepository(bd.prisma), lugar, geocodificador
     );
   });
 
