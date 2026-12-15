@@ -39,20 +39,20 @@ export class OrsCalculadorRutas implements CalculadorRutas {
         ],
       }),
     });
-    /*
+
     // 3b · Si Openrouteservice responde con un error
     if (!respuesta.ok) {
       throw new RouteNotCalculableException();
     }
-    */
+
     // 3c · Leer la respuesta
     const datos = (await respuesta.json()) as RespuestaOrs;
     const primera = datos.features[0];
-    /*
+
     if (!primera) {
       throw new RouteNotCalculableException();
     }
-    */
+
     // 3d · Traducir a nuestra RutaCalculada
     return {
       distanciaKm: Math.round(primera.properties.summary.distance / 10) / 100,   // metros → km con 2 decimales
