@@ -20,6 +20,7 @@ import { PrismaRutaRepository } from '../../src/rutas/infrastructure/prisma-ruta
 import type { CalculadorRutas } from '../../src/rutas/application/ports/calculadora-rutas.js';
 import { FabricaEstrategiaCoste } from '../../src/rutas/application/coste/fabrica-estrategia-coste.js';
 import { NoSavedRoutesException } from '../../src/rutas/domain/excepciones.js';
+import type { LineaRuta } from '../../src/rutas/domain/ruta.js';
 
 import { SesionService } from '../../src/usuarios/application/sesion.service.js';
 import { PrismaUsuarioRepository } from '../../src/usuarios/infrastructure/prisma-usuario.repository.js';
@@ -136,5 +137,50 @@ describe('HU23 · Listar rutas guardadas', () => {
         trayecto: guardada.trayecto,
         favorito: false,
     });
-    });
+  });
+
+  it('EV23.2 · muestra las rutas favoritas antes que las demás', async () => {
+  // GIVEN: usuario con sesión, una ruta normal y una favorita
+  const { usuario, token, casa, trabajo } = await prepararUsuario();
+
+  const normal = await crearRutaGuardada(bd.prisma, usuario.id, {
+    idOrigen: casa.id,
+    idDestino: trabajo.id,
+    modo: 'COCHE',
+    tipo: 'RAPIDA',
+    favorito: false,
+    trayecto: {
+    type: 'LineString',
+    coordinates: [
+        [-3.7037, 40.4469],
+        [-3.6919, 40.4466],
+    ],
+    },
+  });
+
+  const favorita = await crearRutaGuardada(bd.prisma, usuario.id, {
+    idOrigen: casa.id,
+    idDestino: trabajo.id,
+    modo: 'COCHE',
+    tipo: 'CORTA',
+    favorito: true,
+    trayecto: {
+    type: 'LineString',
+    coordinates: [
+        [-3.7037, 40.4469],
+        [-3.6919, 40.4466],
+    ],
+    },
+  });
+
+  // WHEN: el usuario consulta sus rutas guardadas
+  const rutas = await servicio.listarRutasUsuario(token);
+
+  // THEN: aparecen ambas, con la favorita primero
+  expect(rutas.map((ruta) => ruta.id)).toEqual([
+    favorita.id,
+    normal.id,
+  ]);
+  expect(rutas.map((ruta) => ruta.favorito)).toEqual([true, false]);
+});
 });
