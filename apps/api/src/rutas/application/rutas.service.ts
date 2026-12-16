@@ -59,8 +59,13 @@ export class RutasService {
 
   // HU19 · La ruta más corta entre dos puntos
   async calcularRutaCorta(token: string, datos: SolicitudRuta): Promise<RutaCalculada> {
-    await this.sesion.usuarioDeSesion(token);         // El portero: sin sesión, NotLoggedInUserException
-    throw new Error('No implementado (HU19)');
+    const usuario = await this.sesion.usuarioDeSesion(token);           // El portero
+
+    const origen = await this.resolverPunto(usuario.id, datos.origen);    // Lugar guardado → coordenadas
+    const destino = await this.resolverPunto(usuario.id, datos.destino);
+
+    const posibles = await this.calculadorRutas.calcularAlternativas(origen, destino, datos.modo);
+    return posibles.reduce((masCorta, ruta) => (ruta.distanciaKm < masCorta.distanciaKm ? ruta : masCorta));
   }
 
   // HU16 · Coste en euros.
