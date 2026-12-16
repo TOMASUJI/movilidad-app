@@ -48,6 +48,7 @@ export class RutasService {
 
     // HU18 · La ruta más rápida entre dos puntos
   async calcularRutaRapida(token: string, datos: SolicitudRuta): Promise<RutaCalculada> {
+    await this.sesion.usuarioDeSesion(token);         // El portero: sin sesión, NotLoggedInUserException
     throw new Error('No implementado (HU18)');
   }
 
