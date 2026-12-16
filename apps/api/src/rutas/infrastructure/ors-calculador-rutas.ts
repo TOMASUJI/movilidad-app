@@ -63,7 +63,30 @@ export class OrsCalculadorRutas implements CalculadorRutas {
 
   // HU18 · Varias rutas posibles entre los dos puntos
   async calcularAlternativas(origen: Coordenadas, destino: Coordenadas, modo: ModoTransporte): Promise<RutaCalculada[]> {
-    throw new Error('No implementado (HU18)');
+    const url = `${this.config.baseUrl}/v2/directions/${PERFILES[modo]}/geojson`;
+
+    const respuesta = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: this.config.apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        coordinates: [
+          [origen.longitud, origen.latitud],
+          [destino.longitud, destino.latitud],
+        ],
+        alternative_routes: { target_count: 3 },     // Hasta 3 rutas posibles
+      }),
+    });
+
+    const datos = (await respuesta.json()) as RespuestaOrs;
+
+    return datos.features.map((ruta) => ({
+      distanciaKm: Math.round(ruta.properties.summary.distance / 10) / 100,
+      duracionMinutos: Math.round(ruta.properties.summary.duration / 60),
+      trayecto: ruta.geometry,
+    }));
   }
 }
 
