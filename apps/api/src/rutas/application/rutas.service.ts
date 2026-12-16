@@ -57,6 +57,11 @@ export class RutasService {
     return posibles.reduce((masRapida, ruta) => (ruta.duracionMinutos < masRapida.duracionMinutos ? ruta : masRapida));
   }
 
+  // HU19 · La ruta más corta entre dos puntos
+  async calcularRutaCorta(token: string, datos: SolicitudRuta): Promise<RutaCalculada> {
+    throw new Error('No implementado (HU19)');
+  }
+
   // HU16 · Coste en euros.
   async calcularCoste(token: string, datosRutaCalculada: RutaCalculada): Promise<Coste> {
     throw new Error('No implementado (HU16)');
