@@ -22,47 +22,24 @@ const PERFILES: Record<ModoTransporte, string> = {
 export class OrsCalculadorRutas implements CalculadorRutas {
   constructor(private readonly config: ConfiguracionOrs) {}
 
+  // HU15 · La ruta que recomienda Openrouteservice
   async calcular(origen: Coordenadas, destino: Coordenadas, modo: ModoTransporte): Promise<RutaCalculada> {
-    // 3a · La petición
-    const url = `${this.config.baseUrl}/v2/directions/${PERFILES[modo]}/geojson`;
-
-    const respuesta = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: this.config.apiKey,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        coordinates: [
-          [origen.longitud, origen.latitud],     // Openrouteservice pide [longitud, latitud]
-          [destino.longitud, destino.latitud],
-        ],
-      }),
-    });
-
-    // 3b · Si Openrouteservice responde con un error
-    if (!respuesta.ok) {
-      throw new RouteNotCalculableException();
-    }
-
-    // 3c · Leer la respuesta
-    const datos = (await respuesta.json()) as RespuestaOrs;
-    const primera = datos.features[0];
-
-    if (!primera) {
-      throw new RouteNotCalculableException();
-    }
-
-    // 3d · Traducir a nuestra RutaCalculada
-    return {
-      distanciaKm: Math.round(primera.properties.summary.distance / 10) / 100,   // metros → km con 2 decimales
-      duracionMinutos: Math.round(primera.properties.summary.duration / 60),     // segundos → minutos enteros
-      trayecto: primera.geometry,
-    };
+    const [ruta] = await this.pedirRutas(origen, destino, modo, false);
+    return ruta;
   }
 
   // HU18 · Varias rutas posibles entre los dos puntos
   async calcularAlternativas(origen: Coordenadas, destino: Coordenadas, modo: ModoTransporte): Promise<RutaCalculada[]> {
+    return this.pedirRutas(origen, destino, modo, true);
+  }
+
+  // Lo común a los dos: la petición, los errores y la traducción
+  private async pedirRutas(
+    origen: Coordenadas,
+    destino: Coordenadas,
+    modo: ModoTransporte,
+    alternativas: boolean,
+  ): Promise<RutaCalculada[]> {
     const url = `${this.config.baseUrl}/v2/directions/${PERFILES[modo]}/geojson`;
 
     let respuesta: Response;
@@ -75,21 +52,28 @@ export class OrsCalculadorRutas implements CalculadorRutas {
         },
         body: JSON.stringify({
           coordinates: [
-            [origen.longitud, origen.latitud],
+            [origen.longitud, origen.latitud],     // Openrouteservice pide [longitud, latitud]
             [destino.longitud, destino.latitud],
           ],
-          alternative_routes: { target_count: 3 },     // Hasta 3 rutas posibles
+          ...(alternativas ? { alternative_routes: { target_count: 3 } } : {}),   // Hasta 3 rutas posibles
         }),
       });
     } catch {
       throw new APIConnectionException();              // Sin red: fetch no llega a responder, lanza
     }
 
+    if (!respuesta.ok) {
+      throw new RouteNotCalculableException();         // Openrouteservice responde, pero con un error
+    }
+
     const datos = (await respuesta.json()) as RespuestaOrs;
+    if (datos.features.length === 0) {
+      throw new RouteNotCalculableException();         // Responde bien, pero sin ninguna ruta
+    }
 
     return datos.features.map((ruta) => ({
-      distanciaKm: Math.round(ruta.properties.summary.distance / 10) / 100,
-      duracionMinutos: Math.round(ruta.properties.summary.duration / 60),
+      distanciaKm: Math.round(ruta.properties.summary.distance / 10) / 100,   // metros → km con 2 decimales
+      duracionMinutos: Math.round(ruta.properties.summary.duration / 60),     // segundos → minutos enteros
       trayecto: ruta.geometry,
     }));
   }
