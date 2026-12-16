@@ -59,6 +59,7 @@ export class RutasService {
 
   // HU19 · La ruta más corta entre dos puntos
   async calcularRutaCorta(token: string, datos: SolicitudRuta): Promise<RutaCalculada> {
+    await this.sesion.usuarioDeSesion(token);         // El portero: sin sesión, NotLoggedInUserException
     throw new Error('No implementado (HU19)');
   }
 
