@@ -48,13 +48,27 @@ export class RutasService {
 
     // HU18 · La ruta más rápida entre dos puntos
   async calcularRutaRapida(token: string, datos: SolicitudRuta): Promise<RutaCalculada> {
+    return this.mejorRutaPosible(token, datos, (ruta) => ruta.duracionMinutos);
+  }
+
+  // HU19 · La ruta más corta entre dos puntos
+  async calcularRutaCorta(token: string, datos: SolicitudRuta): Promise<RutaCalculada> {
+    return this.mejorRutaPosible(token, datos, (ruta) => ruta.distanciaKm);
+  }
+
+  // Lo común a las rutas "más…": pide las rutas posibles y se queda con la de menor valor según el criterio
+  private async mejorRutaPosible(
+    token: string,
+    datos: SolicitudRuta,
+    criterio: (ruta: RutaCalculada) => number,
+  ): Promise<RutaCalculada> {
     const usuario = await this.sesion.usuarioDeSesion(token);           // El portero
 
     const origen = await this.resolverPunto(usuario.id, datos.origen);    // Lugar guardado → coordenadas
     const destino = await this.resolverPunto(usuario.id, datos.destino);
 
     const posibles = await this.calculadorRutas.calcularAlternativas(origen, destino, datos.modo);
-    return posibles.reduce((masRapida, ruta) => (ruta.duracionMinutos < masRapida.duracionMinutos ? ruta : masRapida));
+    return posibles.reduce((mejor, ruta) => (criterio(ruta) < criterio(mejor) ? ruta : mejor));
   }
 
   // HU16 · Coste en euros.
