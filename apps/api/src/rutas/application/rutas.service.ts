@@ -46,6 +46,11 @@ export class RutasService {
     return { latitud: lugar.latitud, longitud: lugar.longitud };
   }
 
+    // HU18 · La ruta más rápida entre dos puntos
+  async calcularRutaRapida(token: string, datos: SolicitudRuta): Promise<RutaCalculada> {
+    throw new Error('No implementado (HU18)');
+  }
+
   // HU16 · Coste en euros.
   async calcularCoste(token: string, datosRutaCalculada: RutaCalculada): Promise<Coste> {
     throw new Error('No implementado (HU16)');
