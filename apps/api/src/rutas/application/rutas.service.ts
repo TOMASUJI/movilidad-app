@@ -9,7 +9,8 @@ import type { VehiculoRepository } from '../../vehiculos/application/ports/vehic
 import type { LugarRepository } from '../../lugares/application/ports/lugar.repository.js';
 import type { Geocodificador } from '../../lugares/application/ports/geocodificador.js';
 import type { Coordenadas } from '../../lugares/domain/lugar.js';
-import { InvalidDestinationException } from '../domain/excepciones.js';
+import { InvalidDestinationException, RouteAlreadySavedException, RouteNotAvailableException } from '../domain/excepciones.js';
+
 
 export class RutasService {
   constructor(
@@ -82,8 +83,20 @@ export class RutasService {
   }
 
   async guardarRuta(token: string, datos: DatosRuta): Promise<Ruta> {
-    throw new Error('No implementado (HU22)');
-  }
+    const usuario = await this.sesion.usuarioDeSesion(token);
+
+    if (!datos || !datos.trayecto) {
+      throw new RouteNotAvailableException();
+    }
+
+    const duplicada = await this.rutas.buscarDuplicada(usuario.id, datos);
+
+    if (duplicada) {
+      throw new RouteAlreadySavedException();
+    }
+
+    return this.rutas.guardar(usuario.id, datos);
+}
 
   async listarRutasUsuario(token: string): Promise<Ruta[]> {
     throw new Error('No implementado (HU23)');
