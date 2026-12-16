@@ -48,8 +48,13 @@ export class RutasService {
 
     // HU18 · La ruta más rápida entre dos puntos
   async calcularRutaRapida(token: string, datos: SolicitudRuta): Promise<RutaCalculada> {
-    await this.sesion.usuarioDeSesion(token);         // El portero: sin sesión, NotLoggedInUserException
-    throw new Error('No implementado (HU18)');
+    const usuario = await this.sesion.usuarioDeSesion(token);           // El portero
+
+    const origen = await this.resolverPunto(usuario.id, datos.origen);    // Lugar guardado → coordenadas
+    const destino = await this.resolverPunto(usuario.id, datos.destino);
+
+    const posibles = await this.calculadorRutas.calcularAlternativas(origen, destino, datos.modo);
+    return posibles.reduce((masRapida, ruta) => (ruta.duracionMinutos < masRapida.duracionMinutos ? ruta : masRapida));
   }
 
   // HU16 · Coste en euros.
