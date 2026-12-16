@@ -1,7 +1,15 @@
 // Prueba de aceptación de la HU22 · Guardar ruta
 
 // ###### BLOQUE 1 ###### Imports
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 import {
   prepararBaseDatosPruebas,
@@ -56,6 +64,9 @@ describe('HU22 · Guardar ruta', () => {
 
     const calculador: CalculadorRutas = {
       async calcular() {
+        throw new Error('HU22 recibe la ruta ya calculada');
+      },
+      async calcularAlternativas() {
         throw new Error('HU22 recibe la ruta ya calculada');
       },
     };
@@ -186,17 +197,17 @@ describe('HU22 · Guardar ruta', () => {
 
     expect(guardadas).toEqual([existente]);
   });
-  
+
   it('EV22.2 · permite guardar los mismos lugares con tipos distintos', async () => {
     // GIVEN: usuario con sesión y una ruta rápida ya guardada
     const { usuario, token, datos } = await prepararRuta();
     const existente = await crearRutaGuardada(bd.prisma, usuario.id, datos);
 
     const corta: DatosRuta = {
-        ...datos,
-        tipo: 'CORTA',
-        distanciaKm: 2.0,
-        duracionMinutos: 11,
+      ...datos,
+      tipo: 'CORTA',
+      distanciaKm: 2.0,
+      duracionMinutos: 11,
     };
 
     // WHEN: guarda una ruta corta entre los mismos lugares
@@ -204,19 +215,17 @@ describe('HU22 · Guardar ruta', () => {
 
     // THEN: se conservan ambas rutas con sus respectivos datos
     const guardadas = await bd.prisma.ruta.findMany({
-        where: { idUsuario: usuario.id },
+      where: { idUsuario: usuario.id },
     });
 
     expect(guardadas).toHaveLength(2);
     expect(creada.id).not.toBe(existente.id);
-    expect(
-        guardadas.find((ruta) => ruta.id === existente.id),
-    ).toEqual(existente);
-    expect(
-        guardadas.find((ruta) => ruta.id === creada.id),
-    ).toMatchObject({
-        idUsuario: usuario.id,
-        ...corta,
+    expect(guardadas.find((ruta) => ruta.id === existente.id)).toEqual(
+      existente,
+    );
+    expect(guardadas.find((ruta) => ruta.id === creada.id)).toMatchObject({
+      idUsuario: usuario.id,
+      ...corta,
     });
   });
 
@@ -224,8 +233,8 @@ describe('HU22 · Guardar ruta', () => {
     // GIVEN: usuario con sesión y una ruta calculada con nombre propio
     const { usuario, token, datos } = await prepararRuta();
     const datosConNombre = {
-        ...datos,
-        nombre: 'Mi ruta al trabajo',
+      ...datos,
+      nombre: 'Mi ruta al trabajo',
     };
 
     // WHEN: guarda la ruta con ese nombre
@@ -233,17 +242,17 @@ describe('HU22 · Guardar ruta', () => {
 
     // THEN: el nombre queda guardado junto con los datos de la ruta
     const guardadas = await bd.prisma.ruta.findMany({
-        where: { idUsuario: usuario.id },
+      where: { idUsuario: usuario.id },
     });
 
     expect(guardadas).toHaveLength(1);
     expect(guardadas[0]).toMatchObject({
-        id: creada.id,
-        idUsuario: usuario.id,
-        ...datosConNombre,
+      id: creada.id,
+      idUsuario: usuario.id,
+      ...datosConNombre,
     });
     expect(creada).toMatchObject({
-        nombre: 'Mi ruta al trabajo',
+      nombre: 'Mi ruta al trabajo',
     });
   });
 
@@ -253,20 +262,20 @@ describe('HU22 · Guardar ruta', () => {
     const errorAlmacenamiento = new Error('Almacenamiento no disponible');
 
     const guardar = vi
-        .spyOn(PrismaRutaRepository.prototype, 'guardar')
-        .mockRejectedValueOnce(errorAlmacenamiento);
+      .spyOn(PrismaRutaRepository.prototype, 'guardar')
+      .mockRejectedValueOnce(errorAlmacenamiento);
 
     try {
-        // WHEN + THEN: intenta guardar y recibe el error de almacenamiento
-        await expect(
-        servicio.guardarRuta(token, datos),
-        ).rejects.toBe(errorAlmacenamiento);
+      // WHEN + THEN: intenta guardar y recibe el error de almacenamiento
+      await expect(servicio.guardarRuta(token, datos)).rejects.toBe(
+        errorAlmacenamiento,
+      );
 
-        // THEN: se intentó guardar, pero no se ha creado ninguna ruta
-        expect(guardar).toHaveBeenCalledTimes(1);
-        expect(await bd.prisma.ruta.count()).toBe(0);
+      // THEN: se intentó guardar, pero no se ha creado ninguna ruta
+      expect(guardar).toHaveBeenCalledTimes(1);
+      expect(await bd.prisma.ruta.count()).toBe(0);
     } finally {
-        guardar.mockRestore();
+      guardar.mockRestore();
     }
   });
 });
