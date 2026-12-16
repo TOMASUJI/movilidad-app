@@ -4,7 +4,7 @@
 import type { CalculadorRutas } from '../application/ports/calculadora-rutas.js';
 import type { Coordenadas } from '../../lugares/domain/lugar.js';
 import type { LineaRuta, ModoTransporte, RutaCalculada } from '../domain/ruta.js';
-import { RouteNotCalculableException } from '../domain/excepciones.js';
+import { APIConnectionException, RouteNotCalculableException } from '../domain/excepciones.js';
 
 export interface ConfiguracionOrs {
   apiKey: string;   // Sale del .env (ORS_API_KEY), nunca escrita en el código
@@ -65,20 +65,25 @@ export class OrsCalculadorRutas implements CalculadorRutas {
   async calcularAlternativas(origen: Coordenadas, destino: Coordenadas, modo: ModoTransporte): Promise<RutaCalculada[]> {
     const url = `${this.config.baseUrl}/v2/directions/${PERFILES[modo]}/geojson`;
 
-    const respuesta = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: this.config.apiKey,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        coordinates: [
-          [origen.longitud, origen.latitud],
-          [destino.longitud, destino.latitud],
-        ],
-        alternative_routes: { target_count: 3 },     // Hasta 3 rutas posibles
-      }),
-    });
+    let respuesta: Response;
+    try {
+      respuesta = await fetch(url, {
+        method: 'POST',
+        headers: {
+          Authorization: this.config.apiKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          coordinates: [
+            [origen.longitud, origen.latitud],
+            [destino.longitud, destino.latitud],
+          ],
+          alternative_routes: { target_count: 3 },     // Hasta 3 rutas posibles
+        }),
+      });
+    } catch {
+      throw new APIConnectionException();              // Sin red: fetch no llega a responder, lanza
+    }
 
     const datos = (await respuesta.json()) as RespuestaOrs;
 
