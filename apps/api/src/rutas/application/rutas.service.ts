@@ -103,7 +103,7 @@ export class RutasService {
     // 3. Si el método es COCHE, exigir vehículo válido del usuario
     let vehiculoSeleccionado: Vehiculo | undefined;
     if (datos.modo === 'COCHE') {
-      if (!idVehiculo?.trim() || !this.vehiculos) {
+      if (!idVehiculo?.trim()) {
         throw new NoVehicleSelectedException();
       }
       const vehiculosUsuario = await this.vehiculos.listarDeUsuario(usuario.id);
@@ -118,9 +118,7 @@ export class RutasService {
     const destino = await this.resolverPunto(usuario.id, datos.destino);
 
     // 5. Obtener rutas candidatas de la API
-    const candidatas: RutaCandidata[] = this.calculadorRutas.calcularAlternativas
-      ? await this.calculadorRutas.calcularAlternativas(origen, destino, datos.modo)
-      : [await this.calculadorRutas.calcular(origen, destino, datos.modo)];
+    const candidatas: RutaCandidata[] = await this.calculadorRutas.calcularAlternativas(origen, destino, datos.modo);
 
     if (!candidatas || candidatas.length === 0) {
       throw new RouteNotCalculableException();
@@ -173,54 +171,6 @@ export class RutasService {
           : FACTOR_EMISION_GASOLINA_KG_L;
 
     return Number((litros * factor).toFixed(3));
-  }
-
-  private async resolverPunto(idUsuario: string, punto?: PuntoRuta): Promise<Coordenadas> {
-    if (!punto) {
-      throw new InvalidDestinationException();
-    }
-
-    if (punto.tipo === 'coordenadas') {
-      const { latitud, longitud } = punto;
-      if (
-        typeof latitud !== 'number' ||
-        !Number.isFinite(latitud) ||
-        typeof longitud !== 'number' ||
-        !Number.isFinite(longitud) ||
-        latitud < -90 ||
-        latitud > 90 ||
-        longitud < -180 ||
-        longitud > 180
-      ) {
-        throw new InvalidDestinationException();
-      }
-      return { latitud, longitud };
-    }
-
-    if (punto.tipo === 'lugar') {
-      if (!punto.idLugar?.trim() || !this.lugares) {
-        throw new InvalidDestinationException();
-      }
-      const lugaresUsuario = await this.lugares.listarDeUsuario(idUsuario);
-      const lugar = lugaresUsuario.find((l) => l.id === punto.idLugar);
-      if (!lugar) {
-        throw new InvalidDestinationException();
-      }
-      return { latitud: lugar.latitud, longitud: lugar.longitud };
-    }
-
-    if (punto.tipo === 'toponimo') {
-      if (!punto.toponimo?.trim() || !this.geocodificador) {
-        throw new InvalidDestinationException();
-      }
-      const lugar = await this.geocodificador.buscar(punto.toponimo.trim());
-      if (!lugar) {
-        throw new InvalidDestinationException();
-      }
-      return { latitud: lugar.latitud, longitud: lugar.longitud };
-    }
-
-    throw new InvalidDestinationException();
   }
 
   async listarRutasUsuario(token: string): Promise<Ruta[]> {
