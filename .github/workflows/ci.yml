@@ -34,6 +34,7 @@ jobs:
         env:
           ORS_API_KEY: ${{ secrets.ORS_API_KEY }}                    # Secret del repositorio, nunca en el código
           ORS_BASE_URL: https://api.heigit.org/openrouteservice     # La misma que en el .env.example
+          ORS_GEOCODE_URL: https://api.heigit.org/pelias/v1         # Geocodificador (HU07)
 
   metodologia:
     name: Metodología de ramas
