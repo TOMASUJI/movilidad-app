@@ -115,6 +115,7 @@ model Ruta {
   coste           Float?                              // se rellena al calcular el coste (HU16)
   trayecto        Json
   favorito        Boolean        @default(false)
+  nombre          String?        @db.VarChar(100)
 
   usuario  Usuario   @relation(fields: [idUsuario], references: [id], onDelete: Cascade)
   origen   Lugar    @relation("RutaOrigen", fields: [idOrigen], references: [id], onDelete: NoAction)
