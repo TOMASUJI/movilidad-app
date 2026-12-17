@@ -56,6 +56,9 @@ describe('HU23 · Listar rutas guardadas', () => {
       async calcular() {
         throw new Error('Listar rutas guardadas no debe calcular rutas');
       },
+      async calcularAlternativas() {
+        throw new Error('HU23 recibe la ruta ya calculada');
+      },
     };
 
     const geocodificador: Geocodificador = {
