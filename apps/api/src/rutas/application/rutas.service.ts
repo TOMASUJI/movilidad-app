@@ -9,7 +9,8 @@ import type { VehiculoRepository } from '../../vehiculos/application/ports/vehic
 import type { LugarRepository } from '../../lugares/application/ports/lugar.repository.js';
 import type { Geocodificador } from '../../lugares/application/ports/geocodificador.js';
 import type { Coordenadas } from '../../lugares/domain/lugar.js';
-import { InvalidDestinationException } from '../domain/excepciones.js';
+import { InvalidDestinationException, RouteAlreadySavedException, RouteNotAvailableException } from '../domain/excepciones.js';
+
 
 export class RutasService {
   constructor(
@@ -46,6 +47,31 @@ export class RutasService {
     return { latitud: lugar.latitud, longitud: lugar.longitud };
   }
 
+    // HU18 · La ruta más rápida entre dos puntos
+  async calcularRutaRapida(token: string, datos: SolicitudRuta): Promise<RutaCalculada> {
+    return this.mejorRutaPosible(token, datos, (ruta) => ruta.duracionMinutos);
+  }
+
+  // HU19 · La ruta más corta entre dos puntos
+  async calcularRutaCorta(token: string, datos: SolicitudRuta): Promise<RutaCalculada> {
+    return this.mejorRutaPosible(token, datos, (ruta) => ruta.distanciaKm);
+  }
+
+  // Lo común a las rutas "más…": pide las rutas posibles y se queda con la de menor valor según el criterio
+  private async mejorRutaPosible(
+    token: string,
+    datos: SolicitudRuta,
+    criterio: (ruta: RutaCalculada) => number,
+  ): Promise<RutaCalculada> {
+    const usuario = await this.sesion.usuarioDeSesion(token);           // El portero
+
+    const origen = await this.resolverPunto(usuario.id, datos.origen);    // Lugar guardado → coordenadas
+    const destino = await this.resolverPunto(usuario.id, datos.destino);
+
+    const posibles = await this.calculadorRutas.calcularAlternativas(origen, destino, datos.modo);
+    return posibles.reduce((mejor, ruta) => (criterio(ruta) < criterio(mejor) ? ruta : mejor));
+  }
+
   // HU16 · Coste en euros.
   async calcularCoste(token: string, datosRutaCalculada: RutaCalculada): Promise<Coste> {
     throw new Error('No implementado (HU16)');
@@ -57,8 +83,20 @@ export class RutasService {
   }
 
   async guardarRuta(token: string, datos: DatosRuta): Promise<Ruta> {
-    throw new Error('No implementado (HU22)');
-  }
+    const usuario = await this.sesion.usuarioDeSesion(token);
+
+    if (!datos || !datos.trayecto) {
+      throw new RouteNotAvailableException();
+    }
+
+    const duplicada = await this.rutas.buscarDuplicada(usuario.id, datos);
+
+    if (duplicada) {
+      throw new RouteAlreadySavedException();
+    }
+
+    return this.rutas.guardar(usuario.id, datos);
+}
 
   async listarRutasUsuario(token: string): Promise<Ruta[]> {
     throw new Error('No implementado (HU23)');
