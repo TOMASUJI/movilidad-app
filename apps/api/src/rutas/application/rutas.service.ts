@@ -104,7 +104,7 @@ export class RutasService {
     }
 
     // 3. Validar que el usuario tiene vehículos registrados y uno válido seleccionado (EI20.2 y EI20.1)
-    if (!this.vehiculos || !idVehiculo) {
+    if (!idVehiculo) {
       throw new NoVehicleSelectedException();
     }
     const vehiculosUsuario = await this.vehiculos.listarDeUsuario(usuario.id);
@@ -120,9 +120,7 @@ export class RutasService {
     // 5. Obtener rutas candidatas de la API externa (EI20.3 y EI20.6)
     let candidatas: RutaCandidata[];
     try {
-      candidatas = this.calculadorRutas.calcularAlternativas
-        ? await this.calculadorRutas.calcularAlternativas(origen, destino, datos.modo)
-        : [await this.calculadorRutas.calcular(origen, destino, datos.modo)];
+      candidatas = await this.calculadorRutas.calcularAlternativas(origen, destino, datos.modo);
     } catch (error) {
       if (error instanceof RouteNotCalculableException || error instanceof APIConnectionException) {
         throw error;
