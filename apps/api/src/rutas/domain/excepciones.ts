@@ -70,3 +70,10 @@ export class RouteNotCalculableException extends Error {
     this.name = 'RouteNotCalculableException';
   }
 }
+export class RouteAlreadySavedException extends Error {
+  constructor() {
+    super('La ruta ya está guardada');
+    this.name = 'RouteAlreadySavedException';
+  }
+}
+
