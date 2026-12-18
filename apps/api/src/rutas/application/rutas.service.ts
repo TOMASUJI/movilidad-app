@@ -18,6 +18,7 @@ import {
   InvalidDestinationException,
   RouteAlreadySavedException,
   RouteNotAvailableException,
+  NoSavedRoutesException,
 } from '../domain/excepciones.js';
 
 export class RutasService {
@@ -132,8 +133,13 @@ export class RutasService {
 
   async listarRutasUsuario(token: string): Promise<Ruta[]> {
     const usuario = await this.sesion.usuarioDeSesion(token);
+    const rutas = await this.rutas.listarPorUsuario(usuario.id);
 
-    return this.rutas.listarPorUsuario(usuario.id);
+    if (rutas.length === 0) {
+      throw new NoSavedRoutesException();
+    }
+
+    return rutas;
   }
 
   async eliminarRuta(token: string, idRuta: string): Promise<void> {
