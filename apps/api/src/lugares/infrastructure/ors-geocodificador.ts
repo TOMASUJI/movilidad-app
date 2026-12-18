@@ -25,8 +25,15 @@ export class OrsGeocodificador implements Geocodificador {
     });
     const url = `${this.config.baseUrl}/search?${parametros}`;
 
-    const respuesta = await fetch(url, { headers: { Authorization: this.config.apiKey } });
-
+    let respuesta: Response;
+    try {
+      respuesta = await fetch(url, { headers: { Authorization: this.config.apiKey } });
+    } catch {
+      throw new GeocodingUnavailableException();   // Sin red: fetch no llega a responder, lanza
+    }
+    if (!respuesta.ok) {
+      throw new GeocodingUnavailableException();   // El buscador responde, pero con un error (503, 401…)
+    }
     if (!respuesta.ok) {
       throw new GeocodingUnavailableException();   // El buscador responde, pero con un error (503, 401…)
     }
