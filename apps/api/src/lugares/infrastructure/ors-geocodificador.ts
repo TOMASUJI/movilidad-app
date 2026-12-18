@@ -15,6 +15,30 @@ export class OrsGeocodificador implements Geocodificador {
 
   // HU07 · Topónimo → nombre y coordenadas, o null si no se encuentra
   async buscar(toponimo: string): Promise<DatosLugar | null> {
-    throw new Error('No implementado (HU07)');
+    const parametros = new URLSearchParams({
+      text: toponimo,
+      size: '1',                    // Solo el mejor resultado
+      'boundary.country': 'ES',     // Solo en España
+      lang: 'es',                   // Nombres en español
+    });
+    const url = `${this.config.baseUrl}/search?${parametros}`;
+
+    const respuesta = await fetch(url, { headers: { Authorization: this.config.apiKey } });
+
+    const datos = (await respuesta.json()) as RespuestaGeocodificador;
+    const primero = datos.features[0];
+    if (!primero || primero.properties.match_type === 'fallback') {
+      return null;                  // No encontrado, o solo algo aproximado: no lo damos por bueno
+    }
+
+    const [longitud, latitud] = primero.geometry.coordinates;   // El buscador da [longitud, latitud]
+    return { nombre: primero.properties.label, latitud, longitud };
   }
+}
+// ###### BLOQUE 3 ###### La forma del JSON que devuelve el buscador (solo lo que usamos)
+interface RespuestaGeocodificador {
+  features: {
+    geometry: { coordinates: [number, number] };
+    properties: { label: string; match_type: string };
+  }[];
 }
