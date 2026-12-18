@@ -4,7 +4,7 @@ import type { CalculadorRutas } from './ports/calculadora-rutas.js';
 import type { RutaRepository } from './ports/ruta.repository.js';
 import type { FabricaEstrategiaCoste } from './coste/fabrica-estrategia-coste.js';
 import type { Coste } from '../domain/coste.js';
-import { NoVehicleSelectedException } from '../domain/excepciones.js';
+import { NoVehicleSelectedException, RouteNotAvailableException, RouteAlreadySavedException, InvalidDestinationException } from '../domain/excepciones.js';
 import type { DatosRuta, PuntoRuta, Ruta, RutaCalculada, SolicitudRuta } from '../domain/ruta.js';
 import type { VehiculoRepository } from '../../vehiculos/application/ports/vehiculo.repository.js';
 import type { LugarRepository } from '../../lugares/application/ports/lugar.repository.js';
