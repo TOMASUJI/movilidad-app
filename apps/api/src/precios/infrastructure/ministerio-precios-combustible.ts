@@ -6,13 +6,14 @@
 import { APIConnectionException } from '../../rutas/domain/excepciones.js';
 import type { PrecioMedio, PreciosCombustible, TipoCombustible } from '../application/ports/precios-combustible.js';    // Importamos los tres tipos del puerto
 
-export interface ConfiguracionMinisterio {                                                                              // Tiene solo la dirección base, sin api, ya que es pública
+export interface ConfiguracionMinisterio {
   baseUrl: string;
+  apiKey?: string;
 }
 
-const PRODUCTOS: Record<TipoCombustible, string> = {                                                                    // Tabla que traduce nuestros nombres a los del ministerio
-  gasolina95: '1',
-  gasoleoA: '4',
+const PRODUCTOS: Record<TipoCombustible, string> = {
+  gasolina95: '10',
+  gasoleoA: '6',
 };
 
 
@@ -23,68 +24,57 @@ export class MinisterioPreciosCombustible implements PreciosCombustible {
   constructor(private readonly config: ConfiguracionMinisterio) {}
 
   async precioMedio(combustible: TipoCombustible, idProvincia?: string): Promise<PrecioMedio> {
-    // La url junta la dirección base, la provincia y el número de producto, traducido con la tabla del bloque 1. Con gasolina 95 en Castellón
-   const producto = PRODUCTOS[combustible];
-   const url = idProvincia
-   ?
-   `${this.config.baseUrl}/EstacionesTerrestres/FiltroProvinciaProducto/${idProvincia}/${producto}`
-   : `${this.config.baseUrl}/EstacionesTerrestres/FiltroProducto/${producto}`;
+    // La URL
+    const producto = PRODUCTOS[combustible];
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (this.config.apiKey) {
+      headers['X-API-Key'] = this.config.apiKey;
+    }
 
-    // Como no ponemos method, fetch usa GET por defecto, igual que el navegador al abrir una dirección
-    const respuesta = await fetch(url, {
-      headers: { Accept: 'application/json' },    // significa “quiero la respuesta en JSON”
-    });
+    const hoy = new Date().toISOString().slice(0, 10);
+    const url = idProvincia
+      ? `${this.config.baseUrl}/precios/medios/provincia/${encodeURIComponent(idProvincia)}?idFuelType=${producto}`
+      : `${this.config.baseUrl}/precioMedioDiario?idFuelType=${producto}&fechaInicio=${hoy}&fechaFin=${hoy}`;
 
+    let respuesta: Response;
+    try {
+      respuesta = await fetch(url, { headers });
+    } catch {
+      throw new APIConnectionException();
+    }
     if (!respuesta.ok) {
       throw new APIConnectionException();
     }
 
-    //###### BLOQUE 3 ######
-    // Lee la respuesta y calcula la media
-
-    const datos = (await respuesta.json()) as RespuestaMinisterio;
-
-    // Esto funciona como un stream en Java
-
-
-    const precios = datos.ListaEESSPrecio
-      .map((gasolinera) => gasolinera.PrecioProducto)         // De cada gasolinera se queda solo con el precio
-      .filter((precio) => precio !== '')                      // Quita las gasolineras sin precio
-      .map((precio) => Number(precio.replace(',', '.')));     // Cambia la coma por punto y lo convierte a número
-
-    if (precios.length === 0) {                               // si no queda ningún precio, lanza el error
+    const datos = (await respuesta.json()) as RespuestaPrecioIl[];
+    if (!Array.isArray(datos) || datos.length === 0) {
       throw new APIConnectionException();
     }
 
-    // Suma todos los precios empezando desde 0.
-    const media = precios.reduce((suma, precio) => suma + precio, 0) / precios.length;
+    const primero = datos[0];
+    const valor = idProvincia ? primero.averagePrice : (primero.PrecioMedio ?? primero.precioMedio);
+    const eurosPorLitro = typeof valor === 'number' ? valor : Number(valor);
+    if (!Number.isFinite(eurosPorLitro) || eurosPorLitro <= 0) {
+      throw new APIConnectionException();
+    }
 
     return {
       combustible,
       idProvincia: idProvincia ?? null,
-      eurosPorLitro: Math.round(media * 1000) / 1000,       // Redondea a tres decimales
-      gasolineras: precios.length,
-      fecha: datos.Fecha,
+      eurosPorLitro: Math.round(eurosPorLitro * 1000) / 1000,
+      gasolineras: datos.length,
+      fecha: idProvincia
+        ? String(primero.lastCalculated ?? primero.fecha ?? hoy)
+        : String(primero.Fecha ?? primero.fecha ?? hoy),
     };
   }
 }
 
-interface RespuestaMinisterio {                             // Describe la parte del JSON que usamos: la fecha y, de cada gasolinera, solo su precio
-  Fecha: string;
-  ListaEESSPrecio: { PrecioProducto: string }[];
+interface RespuestaPrecioIl {
+  averagePrice?: number | string;
+  lastCalculated?: string;
+  precioMedio?: number | string;
+  PrecioMedio?: number | string;
+  Fecha?: string;
+  fecha?: string;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

@@ -60,7 +60,8 @@ describe('HU16 · Coste en euros', () => {
 
     servicio = crearServicio(
         new MinisterioPreciosCombustible({
-          baseUrl: 'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes',
+          baseUrl: process.env.PRECIOIL_BASE_URL ?? 'https://api.precioil.es',
+          apiKey: process.env.PRECIOIL_API_KEY,
         }),
         new ReePreciosElectricidad({ baseUrl: 'https://apidatos.ree.es' }), lugar, geocodificador);
   });
