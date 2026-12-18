@@ -3,6 +3,8 @@
 // ###### BLOQUE 1 ###### Imports y configuración
 import type { Geocodificador } from '../application/ports/geocodificador.js';
 import type { DatosLugar } from '../domain/lugar.js';
+import { GeocodingUnavailableException } from '../domain/excepciones.js';
+
 
 export interface ConfiguracionGeocodificador {
   apiKey: string;   // La misma clave de openrouteservice (ORS_API_KEY)
@@ -24,6 +26,10 @@ export class OrsGeocodificador implements Geocodificador {
     const url = `${this.config.baseUrl}/search?${parametros}`;
 
     const respuesta = await fetch(url, { headers: { Authorization: this.config.apiKey } });
+
+    if (!respuesta.ok) {
+      throw new GeocodingUnavailableException();   // El buscador responde, pero con un error (503, 401…)
+    }
 
     const datos = (await respuesta.json()) as RespuestaGeocodificador;
     const primero = datos.features[0];
