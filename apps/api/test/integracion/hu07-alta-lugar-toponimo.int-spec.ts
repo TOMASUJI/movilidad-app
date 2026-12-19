@@ -25,10 +25,10 @@ class GeocodificadorPruebas implements Geocodificador {
   disponible = true;
 
   private readonly conocidos: Record<string, DatosLugar> = {
-    'Parque de El Retiro, Madrid': {
-      nombre: 'Parque de El Retiro, Madrid',
-      latitud: 40.4153,
-      longitud: -3.6844,
+    'Calle de Alcalá 1, Madrid': {
+      nombre: 'Calle de Alcalá 1, Madrid',
+      latitud: 40.4172,
+      longitud: -3.7022,
     },
     'C/ de Teruel, 15, Playa de Xilxes, Castellón': {
       nombre: 'C/ de Teruel, 15, Playa de Xilxes, Castellón',
@@ -108,23 +108,23 @@ describe('HU07 · Alta de lugar de interés por topónimo', () => {
   };
 
   // ###### BLOQUE 4 ###### Escenario válido
-  it('EV7.1 · un usuario con sesión da de alta "Parque de El Retiro, Madrid"', async () => {
+  it('EV7.1 · un usuario con sesión da de alta "Calle de Alcalá 1, Madrid"', async () => {
     const { usuario, token } = await anaConLugaresIniciales();
 
-    await servicio.darAltaPorToponimo(token, 'Parque de El Retiro, Madrid');
+    await servicio.darAltaPorToponimo(token, 'Calle de Alcalá 1, Madrid');
 
     const nombres = await nombresLugares(usuario.id);
     expect(nombres).toHaveLength(3);
     expect(nombres).toEqual(
-      expect.arrayContaining([teruel.nombre, betancourt.nombre, 'Parque de El Retiro, Madrid']),
+      expect.arrayContaining([teruel.nombre, betancourt.nombre, 'Calle de Alcalá 1, Madrid']),
     );
   });
 
   // ###### BLOQUE 5 ###### Escenarios inválidos
-  it('EI7.1 · Inválido: topónimo claramente inexistente ("Higo") lanza InvalidToponymException', async () => {
+  it('EI7.1 · Inválido: topónimo claramente inexistente ("Qwzxkvbnmpl") lanza InvalidToponymException', async () => {
     const { usuario, token } = await anaConLugaresIniciales();
 
-    await expect(servicio.darAltaPorToponimo(token, 'Higo'))
+    await expect(servicio.darAltaPorToponimo(token, 'Qwzxkvbnmpl'))
       .rejects.toThrow(InvalidToponymException);
 
     await comprobarSinCambios(usuario.id);
@@ -152,7 +152,7 @@ describe('HU07 · Alta de lugar de interés por topónimo', () => {
     const { usuario, token } = await anaConLugaresIniciales();
     geocodificador.disponible = false;
 
-    await expect(servicio.darAltaPorToponimo(token, 'Parque de El Retiro, Madrid'))
+    await expect(servicio.darAltaPorToponimo(token, 'Calle de Alcalá 1, Madrid'))
       .rejects.toThrow(GeocodingUnavailableException);
 
     await comprobarSinCambios(usuario.id);
@@ -161,7 +161,7 @@ describe('HU07 · Alta de lugar de interés por topónimo', () => {
   it('EI7.5 · sin la sesión iniciada, NotLoggedInUserException', async () => {
     const { usuario } = await anaConLugaresIniciales();
 
-    await expect(servicio.darAltaPorToponimo('token-sin-sesion', 'Parque de El Retiro, Madrid'))
+    await expect(servicio.darAltaPorToponimo('token-sin-sesion', 'Calle de Alcalá 1, Madrid'))
       .rejects.toThrow(NotLoggedInUserException);
 
     await comprobarSinCambios(usuario.id);
