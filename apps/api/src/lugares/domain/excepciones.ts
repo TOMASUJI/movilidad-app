@@ -34,6 +34,14 @@ export class InvalidToponymException extends Error {
   }
 }
 
+// HU07: el servicio de geocodificación no responde o no está disponible
+export class GeocodingUnavailableException extends Error {
+  constructor() {
+    super('El servicio de geocodificación no está disponible.');
+    this.name = 'GeocodingUnavailableException';
+  }
+}
+
 // HU08: el usuario no tiene ningún lugar dado de alta
 export class NoPlacesOfInterestException extends Error {
   constructor() {
