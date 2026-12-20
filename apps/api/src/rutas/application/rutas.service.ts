@@ -3,7 +3,6 @@ import type { CalculadorRutas } from './ports/calculadora-rutas.js';
 import type { RutaRepository } from './ports/ruta.repository.js';
 import type { FabricaEstrategiaCoste } from './coste/fabrica-estrategia-coste.js';
 import type { Coste } from '../domain/coste.js';
-import { NoVehicleSelectedException, RouteNotAvailableException, RouteAlreadySavedException, NoSavedRoutesException, InvalidDestinationException, RouteNotFoundException, } from '../domain/excepciones.js';
 import type {
   DatosRuta,
   PuntoRuta,
@@ -16,6 +15,17 @@ import type { VehiculoRepository } from '../../vehiculos/application/ports/vehic
 import type { LugarRepository } from '../../lugares/application/ports/lugar.repository.js';
 import type { Geocodificador } from '../../lugares/application/ports/geocodificador.js';
 import type { Coordenadas } from '../../lugares/domain/lugar.js';
+import {
+  NoVehicleSelectedException,
+  InvalidDestinationException,
+  RouteAlreadySavedException,
+  RouteNotAvailableException,
+  NoSavedRoutesException,
+  NoCaloriesAvailableException,
+  RouteUnavailableException,
+  RouteNotFoundException,
+} from '../domain/excepciones.js';
+
 
 
 export class RutasService {
@@ -97,6 +107,7 @@ export class RutasService {
   }
 
   // HU16 · Coste en euros.
+
   async calcularCoste( token: string, solicitud: SolicitudCosteRuta, idVehiculo: string | null,): Promise<Coste> {
     const usuario = await this.sesion.usuarioDeSesion(token);
     if (solicitud.modo !== 'COCHE' || idVehiculo === null) {
@@ -113,11 +124,13 @@ export class RutasService {
   }
 
   // HU17 · Calorías (a pie y bici).
-  async calcularCalorias(
-    token: string,
-    datosRutaCalculada: RutaCalculada,
-  ): Promise<Coste> {
-    throw new Error('No implementado (HU17)');
+  async calcularCalorias(token: string, datosRutaCalculada: SolicitudCosteRuta): Promise<Coste> {
+    await this.sesion.usuarioDeSesion(token);
+    if (datosRutaCalculada.modo === 'COCHE') throw new NoCaloriesAvailableException();
+
+    if (datosRutaCalculada.distanciaKm === 0 && datosRutaCalculada.duracionMinutos === 0) throw new RouteUnavailableException();
+
+    return this.fabricaEstrategiaCoste.crear(datosRutaCalculada.modo).calcular(datosRutaCalculada);
   }
 
   async guardarRuta(token: string, datos: DatosRuta): Promise<Ruta> {

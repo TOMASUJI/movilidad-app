@@ -32,6 +32,7 @@ import { PrismaVehiculoRepository } from '../../src/vehiculos/infrastructure/pri
 import { PrismaLugarRepository } from '../../src/lugares/infrastructure/prisma-lugar.repository.js';
 import type { Geocodificador } from '../../src/lugares/application/ports/geocodificador.js';
 import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memoria-registro-procesos.js';
+import { preciosCombustibleNoUsados, preciosElectricidadNoUsados } from '../support/precios-no-usados.js';
 
 describe('HU24 · Eliminar ruta', () => {
   // ###### BLOQUE 2 ###### Preparación
@@ -71,7 +72,7 @@ describe('HU24 · Eliminar ruta', () => {
       new PrismaRutaRepository(bd.prisma),
       sesion,
       calculador,
-      new FabricaEstrategiaCoste(),
+      new FabricaEstrategiaCoste(preciosCombustibleNoUsados, preciosElectricidadNoUsados),
       new PrismaVehiculoRepository(bd.prisma),
       new PrismaLugarRepository(bd.prisma),
       geocodificador,

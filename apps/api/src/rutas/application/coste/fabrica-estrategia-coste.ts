@@ -1,3 +1,4 @@
+
 import type { PreciosCombustible } from '../../../precios/application/ports/precios-combustible.js';
 import type { PreciosElectricidad } from '../../../precios/application/ports/precios-electricidad.js';
 import type { Vehiculo } from '../../../vehiculos/domain/vehiculo.js';
@@ -8,6 +9,7 @@ import { CosteCombustion } from './coste-combustion.js';
 import { CosteElectrico } from './coste-electrico.js';
 import type { EstrategiaCoste } from './estrategia-coste.js';
 
+
 export class FabricaEstrategiaCoste {
   constructor(
     private readonly preciosCombustible: PreciosCombustible,
@@ -15,9 +17,7 @@ export class FabricaEstrategiaCoste {
   ) {}
 
   crear(modo: ModoTransporte, vehiculo?: Vehiculo): EstrategiaCoste {
-    if (modo !== 'COCHE') {
-      return new CosteCalorias();
-    }
+    if ( modo === 'A_PIE' || modo === 'BICICLETA') return new CosteCalorias;
 
     if (!vehiculo) {
       throw new NoVehicleSelectedException();
@@ -26,5 +26,6 @@ export class FabricaEstrategiaCoste {
     return vehiculo.tipoMotor === 'ELECTRICO'
       ? new CosteElectrico(this.preciosElectricidad, vehiculo)
       : new CosteCombustion(this.preciosCombustible, vehiculo);
+
   }
 }
