@@ -20,6 +20,7 @@ import {
   RouteNotAvailableException,
   NoSavedRoutesException,
   RouteNotFoundException,
+  RouteNotSavedException,
 } from '../domain/excepciones.js';
 
 export class RutasService {
@@ -156,13 +157,23 @@ export class RutasService {
 
   // HU27: marca una ruta guardada del usuario como favorita
   async marcarFavorito(token: string, idRuta: string): Promise<Ruta> {
-    await this.sesion.usuarioDeSesion(token);
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const ruta = await this.rutas.buscarPorId(usuario.id, idRuta);
+
+    if (!ruta) {
+      throw new RouteNotSavedException();
+    }
 
     throw new Error('No implementado (HU27)');
   }
 
   async desmarcarFavorito(token: string, idRuta: string): Promise<Ruta> {
-    await this.sesion.usuarioDeSesion(token);
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const ruta = await this.rutas.buscarPorId(usuario.id, idRuta);
+
+    if (!ruta) {
+      throw new RouteNotSavedException();
+    }
 
     throw new Error('No implementado (HU27)');
   }
