@@ -145,4 +145,9 @@ export class RutasService {
   async eliminarRuta(token: string, idRuta: string): Promise<void> {
     throw new Error('No implementado (HU24)');
   }
+
+  // HU27: marca una ruta guardada del usuario como favorita
+  async marcarFavorito(token: string, idRuta: string): Promise<Ruta> {
+    throw new Error('No implementado (HU27)');
+  }
 }
