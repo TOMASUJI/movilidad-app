@@ -175,8 +175,13 @@ export class RutasService {
     if (totalFavoritas >= 5) {
       throw new RouteFavoriteLimitExceededException();
     }
-    
-    throw new Error('No implementado (HU27)');
+
+    await this.rutas.actualizarFavorito(usuario.id, ruta.id, true);
+
+    return {
+      ...ruta,
+      favorito: true,
+    };
   }
 
   async desmarcarFavorito(token: string, idRuta: string): Promise<Ruta> {
