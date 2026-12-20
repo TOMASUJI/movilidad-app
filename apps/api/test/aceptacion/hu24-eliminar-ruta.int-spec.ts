@@ -136,4 +136,40 @@ describe('HU24 · Eliminar ruta', () => {
       }),
     ).toBe(0);
   });
+
+  it('EV24.3 · permite eliminar una ruta favorita', async () => {
+    // GIVEN: usuario con sesión y una ruta favorita guardada
+    const { usuario, token, casa, trabajo } = await prepararUsuario();
+
+    const ruta = await crearRutaGuardada(bd.prisma, usuario.id, {
+      idOrigen: casa.id,
+      idDestino: trabajo.id,
+      modo: 'COCHE',
+      tipo: 'RAPIDA',
+      favorito: true,
+      trayecto: {
+        type: 'LineString',
+        coordinates: [
+          [-3.7037, 40.4469],
+          [-3.6919, 40.4466],
+        ],
+      },
+    });
+
+    // WHEN: solicita eliminar la ruta favorita
+    await servicio.eliminarRuta(token, ruta.id);
+
+    // THEN: la ruta se elimina aunque estuviera marcada como favorita
+    expect(
+      await bd.prisma.ruta.findUnique({
+        where: { id: ruta.id },
+      }),
+    ).toBeNull();
+
+    expect(
+      await bd.prisma.ruta.count({
+        where: { idUsuario: usuario.id },
+      }),
+    ).toBe(0);
+  });
 });
