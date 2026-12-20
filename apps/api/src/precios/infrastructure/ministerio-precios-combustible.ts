@@ -6,14 +6,13 @@
 import { APIConnectionException } from '../../rutas/domain/excepciones.js';
 import type { PrecioMedio, PreciosCombustible, TipoCombustible } from '../application/ports/precios-combustible.js';    // Importamos los tres tipos del puerto
 
-export interface ConfiguracionMinisterio {
+export interface ConfiguracionMinisterio {                                                                              // Tiene solo la dirección base, sin api, ya que es pública
   baseUrl: string;
-  apiKey?: string;
 }
 
-const PRODUCTOS: Record<TipoCombustible, string> = {
-  gasolina95: '10',
-  gasoleoA: '6',
+const PRODUCTOS: Record<TipoCombustible, string> = {                                                                    // Tabla que traduce nuestros nombres a los del ministerio
+  gasolina95: '1',
+  gasoleoA: '4',
 };
 
 
@@ -24,57 +23,58 @@ export class MinisterioPreciosCombustible implements PreciosCombustible {
   constructor(private readonly config: ConfiguracionMinisterio) {}
 
   async precioMedio(combustible: TipoCombustible, idProvincia?: string): Promise<PrecioMedio> {
-    // La URL
     const producto = PRODUCTOS[combustible];
-    const headers: Record<string, string> = { Accept: 'application/json' };
-    if (this.config.apiKey) {
-      headers['X-API-Key'] = this.config.apiKey;
-    }
-
-    const hoy = new Date().toISOString().slice(0, 10);
+    const baseUrl = this.config.baseUrl.replace(/\/+$/, '');
     const url = idProvincia
-      ? `${this.config.baseUrl}/precios/medios/provincia/${encodeURIComponent(idProvincia)}?idFuelType=${producto}`
-      : `${this.config.baseUrl}/precioMedioDiario?idFuelType=${producto}&fechaInicio=${hoy}&fechaFin=${hoy}`;
+      ? `${baseUrl}/FiltroProvinciaProducto/${encodeURIComponent(idProvincia)}/${producto}`
+      : `${baseUrl}/FiltroProducto/${producto}`;
 
     let respuesta: Response;
     try {
-      respuesta = await fetch(url, { headers });
+      respuesta = await fetch(url, {
+        headers: { Accept: 'application/json' },
+      });
     } catch {
       throw new APIConnectionException();
     }
+
     if (!respuesta.ok) {
       throw new APIConnectionException();
     }
 
-    const datos = (await respuesta.json()) as RespuestaPrecioIl[];
-    if (!Array.isArray(datos) || datos.length === 0) {
+    let datos: RespuestaMinisterio;
+    try {
+      datos = (await respuesta.json()) as RespuestaMinisterio;
+    } catch {
+      throw new APIConnectionException();
+    }
+    if (!Array.isArray(datos.ListaEESSPrecio)) {
       throw new APIConnectionException();
     }
 
-    const primero = datos[0];
-    const valor = idProvincia ? primero.averagePrice : (primero.PrecioMedio ?? primero.precioMedio);
-    const eurosPorLitro = typeof valor === 'number' ? valor : Number(valor);
-    if (!Number.isFinite(eurosPorLitro) || eurosPorLitro <= 0) {
+    const precios = datos.ListaEESSPrecio
+      .map((gasolinera) => gasolinera.PrecioProducto.trim())
+      .filter((precio) => precio !== '')
+      .map((precio) => Number(precio.replace(',', '.')))
+      .filter((precio) => Number.isFinite(precio) && precio > 0);
+
+    if (precios.length === 0) {
       throw new APIConnectionException();
     }
+
+    const media = precios.reduce((suma, precio) => suma + precio, 0) / precios.length;
 
     return {
       combustible,
       idProvincia: idProvincia ?? null,
-      eurosPorLitro: Math.round(eurosPorLitro * 1000) / 1000,
-      gasolineras: datos.length,
-      fecha: idProvincia
-        ? String(primero.lastCalculated ?? primero.fecha ?? hoy)
-        : String(primero.Fecha ?? primero.fecha ?? hoy),
+      eurosPorLitro: Math.round(media * 1000) / 1000,
+      gasolineras: precios.length,
+      fecha: datos.Fecha,
     };
   }
 }
 
-interface RespuestaPrecioIl {
-  averagePrice?: number | string;
-  lastCalculated?: string;
-  precioMedio?: number | string;
-  PrecioMedio?: number | string;
-  Fecha?: string;
-  fecha?: string;
+interface RespuestaMinisterio {                             // Describe la parte del JSON que usamos: la fecha y, de cada gasolinera, solo su precio
+  Fecha: string;
+  ListaEESSPrecio: { PrecioProducto: string }[];
 }
