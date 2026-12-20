@@ -192,6 +192,11 @@ export class RutasService {
       throw new RouteNotSavedException();
     }
 
-    throw new Error('No implementado (HU27)');
+    await this.rutas.actualizarFavorito(usuario.id, ruta.id, false);
+
+    return {
+      ...ruta,
+      favorito: false,
+    };
   }
 }
