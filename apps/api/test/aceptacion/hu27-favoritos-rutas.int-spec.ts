@@ -299,4 +299,56 @@ describe('HU27 · Favoritos de rutas', () => {
       favorito: true,
     });
   });
+
+  it('EV27.5 · desmarca una favorita y recupera su orden original', async () => {
+    // GIVEN: tres rutas; la segunda es favorita
+    const { usuario, token, casa, trabajo } = await prepararUsuario();
+
+    const primera = await prepararRuta(usuario.id, casa, trabajo, 'RAPIDA');
+    const segunda = await prepararRuta(
+      usuario.id,
+      casa,
+      trabajo,
+      'CORTA',
+      true,
+    );
+    const tercera = await prepararRuta(usuario.id, casa, trabajo, 'ECONOMICA');
+
+    // GIVEN: la favorita aparece antes de las demás
+    const antes = await servicio.listarRutasUsuario(token);
+    expect(antes.map((ruta) => ruta.id)).toEqual([
+      segunda.id,
+      primera.id,
+      tercera.id,
+    ]);
+
+    // WHEN: desmarca la segunda ruta
+    const desmarcada = await servicio.desmarcarFavorito(token, segunda.id);
+
+    // THEN: devuelve la misma ruta sin marcar
+    expect(desmarcada).toMatchObject({
+      id: segunda.id,
+      favorito: false,
+    });
+
+    // THEN: solo cambia su estado de favorito
+    expect(
+      await bd.prisma.ruta.findUnique({
+        where: { id: segunda.id },
+      }),
+    ).toEqual({
+      ...segunda,
+      favorito: false,
+    });
+
+    // THEN: las tres recuperan el orden original
+    const despues = await servicio.listarRutasUsuario(token);
+
+    expect(despues.map((ruta) => ruta.id)).toEqual([
+      primera.id,
+      segunda.id,
+      tercera.id,
+    ]);
+    expect(despues.map((ruta) => ruta.favorito)).toEqual([false, false, false]);
+  });
 });
