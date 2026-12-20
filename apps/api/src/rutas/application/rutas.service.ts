@@ -27,7 +27,6 @@ import {
 } from '../domain/excepciones.js';
 
 
-
 export class RutasService {
   constructor(
     private readonly rutas: RutaRepository,
@@ -107,7 +106,6 @@ export class RutasService {
   }
 
   // HU16 · Coste en euros.
-
   async calcularCoste( token: string, solicitud: SolicitudCosteRuta, idVehiculo: string | null,): Promise<Coste> {
     const usuario = await this.sesion.usuarioDeSesion(token);
     if (solicitud.modo !== 'COCHE' || idVehiculo === null) {
