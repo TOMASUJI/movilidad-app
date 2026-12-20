@@ -5,6 +5,9 @@ import type { RutaRepository } from './ports/ruta.repository.js';
 import type { FabricaEstrategiaCoste } from './coste/fabrica-estrategia-coste.js';
 import type { Coste } from '../domain/coste.js';
 import type { DatosRuta, Ruta, RutaCalculada, SolicitudCosteRuta, SolicitudRuta } from '../domain/ruta.js';
+import type { VehiculoRepository } from '../../vehiculos/application/ports/vehiculo.repository.js';
+import type { LugarRepository } from '../../lugares/application/ports/lugar.repository.js';
+import type { Geocodificador } from '../../lugares/application/ports/geocodificador.js';
 import { NoCaloriesAvailableException, RouteUnavailableException } from '../domain/excepciones.js';
 
 export class RutasService {
@@ -13,6 +16,9 @@ export class RutasService {
     private readonly sesion: SesionService,
     private readonly calculadorRutas: CalculadorRutas,
     private readonly fabricaEstrategiaCoste: FabricaEstrategiaCoste,
+    private readonly vehiculos: VehiculoRepository,      // HU16, HU20, HU21: el vehículo elegido es del usuario
+    private readonly lugares: LugarRepository,           // HU15: origen y destino son lugares guardados
+    private readonly geocodificador: Geocodificador,     // HU15: origen o destino como topónimo
   ) {}
 
   async calcularRuta(token: string, datos: SolicitudRuta): Promise<RutaCalculada> {
@@ -20,7 +26,7 @@ export class RutasService {
   }
 
   // HU16 · Coste en euros.
-  async calcularCoste(token: string, datosRutaCalculada: SolicitudCosteRuta): Promise<Coste> {
+  async calcularCoste(token: string, datosRutaCalculada: SolicitudRuta): Promise<Coste> {
     throw new Error('No implementado (HU16)');
   }
 
