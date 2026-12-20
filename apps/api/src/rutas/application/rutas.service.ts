@@ -156,11 +156,14 @@ export class RutasService {
 
   // HU27: marca una ruta guardada del usuario como favorita
   async marcarFavorito(token: string, idRuta: string): Promise<Ruta> {
+    await this.sesion.usuarioDeSesion(token);
+
     throw new Error('No implementado (HU27)');
   }
 
-  // HU27: desmarca una ruta favorita del usuario
   async desmarcarFavorito(token: string, idRuta: string): Promise<Ruta> {
+    await this.sesion.usuarioDeSesion(token);
+
     throw new Error('No implementado (HU27)');
   }
 }
