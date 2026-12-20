@@ -172,4 +172,51 @@ describe('HU24 · Eliminar ruta', () => {
       }),
     ).toBe(0);
   });
+
+  it('EV24.4 · elimina una ruta y conserva las demás intactas', async () => {
+    // GIVEN: usuario con sesión y varias rutas guardadas
+    const { usuario, token, casa, trabajo } = await prepararUsuario();
+
+    const datos = {
+      idOrigen: casa.id,
+      idDestino: trabajo.id,
+      modo: 'COCHE' as const,
+      tipo: 'RAPIDA' as const,
+      trayecto: {
+        type: 'LineString' as const,
+        coordinates: [
+          [-3.7037, 40.4469],
+          [-3.6919, 40.4466],
+        ] as [number, number][],
+      },
+    };
+
+    const eliminar = await crearRutaGuardada(bd.prisma, usuario.id, datos);
+
+    const conservar = await crearRutaGuardada(bd.prisma, usuario.id, {
+      ...datos,
+      tipo: 'CORTA',
+      favorito: true,
+    });
+
+    const otra = await crearRutaGuardada(bd.prisma, usuario.id, {
+      ...datos,
+      modo: 'BICICLETA',
+    });
+
+    // WHEN: elimina únicamente la ruta seleccionada
+    await servicio.eliminarRuta(token, eliminar.id);
+
+    // THEN: desaparece esa ruta y las otras conservan todos sus datos
+    expect(
+      await bd.prisma.ruta.findUnique({ where: { id: eliminar.id } }),
+    ).toBeNull();
+
+    const restantes = await bd.prisma.ruta.findMany({
+      where: { idUsuario: usuario.id },
+    });
+
+    expect(restantes).toHaveLength(2);
+    expect(restantes).toEqual(expect.arrayContaining([conservar, otra]));
+  });
 });
