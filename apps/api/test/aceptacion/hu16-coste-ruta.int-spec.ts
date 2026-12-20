@@ -12,13 +12,14 @@ import { PrismaVehiculoRepository } from '../../src/vehiculos/infrastructure/pri
 import { MinisterioPreciosCombustible } from '../../src/precios/infrastructure/ministerio-precios-combustible.js';
 import { ReePreciosElectricidad } from '../../src/precios/infrastructure/ree-precios-electricidad.js';
 import type { Coste } from '../../src/rutas/domain/coste.js';
-import type { RutaCalculada } from '../../src/rutas/domain/ruta.js';
+import type { SolicitudCosteRuta } from '../../src/rutas/domain/ruta.js';
 import { NoVehicleSelectedException } from '../../src/rutas/domain/excepciones.js';
 import { SesionService } from '../../src/usuarios/application/sesion.service.js';
 import { PrismaSesionRepository } from '../../src/usuarios/infrastructure/prisma-sesion.repository.js';
 import { PrismaUsuarioRepository } from '../../src/usuarios/infrastructure/prisma-usuario.repository.js';
 import { Argon2Cifrador } from '../../src/usuarios/infrastructure/argon2-cifrador.js';
 import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memoria-registro-procesos.js';
+import { NotLoggedInUserException } from '../../src/usuarios/domain/excepciones.js';
 import type { Vehiculo } from '../../src/vehiculos/domain/vehiculo.js';
 import type { DatosVehiculo } from '../../src/vehiculos/domain/vehiculo.js';
 import { LugarRepository } from '../../src/lugares/application/ports/lugar.repository.js';
@@ -104,20 +105,14 @@ describe('HU16 · Coste en euros', () => {
     consumo: 15,
   };
 
-  const coordenadasOrigen = { latitud: 40.451422, longitud: -3.700947 };
-  const coordenadasDestino = { latitud: 40.44433, longitud: -3.69326 };
-
-  const rutaCalculadaDePrueba = (distanciaKm = 100): RutaCalculada => {
+  const solicitudCosteDePrueba = (
+    modo: SolicitudCosteRuta['modo'] = 'COCHE',
+    distanciaKm = 100,
+  ): SolicitudCosteRuta => {
     const calculada = calculadorRutasFalso(distanciaKm);
     return {
       ...calculada,
-      trayecto: {
-        type: 'LineString',
-        coordinates: [
-          [coordenadasOrigen.longitud, coordenadasOrigen.latitud],
-          [coordenadasDestino.longitud, coordenadasDestino.latitud],
-        ],
-      },
+      modo,
     };
   };
 
@@ -138,7 +133,7 @@ describe('HU16 · Coste en euros', () => {
 
   const comprobarCosteCombustible = (
     coste: Coste,
-    ruta: RutaCalculada,
+    ruta: SolicitudCosteRuta,
     vehiculo: Vehiculo,
   ) => {
     expect(coste).toMatchObject({ tipo: 'COMBUSTIBLE', unidad: 'EUR' });
@@ -159,7 +154,7 @@ describe('HU16 · Coste en euros', () => {
     // [“Casa-Cuatro Caminos”, “Trabajo-Nuevos Ministerios”] y vehículo registrado y seleccionado [“Toyota Yaris”]
     const { usuario, token } = await crearUsuarioConSesion();
     const vehiculo = await crearVehiculo(bd.prisma, usuario.id, yaris);
-    const ruta = rutaCalculadaDePrueba(100);
+    const ruta = solicitudCosteDePrueba('COCHE', 100);
 
     // WHEN: el usuario quiere que se calcule la ruta y el coste del combustible
     const coste = await servicio.calcularCoste(token, ruta, vehiculo.id);
@@ -173,7 +168,7 @@ describe('HU16 · Coste en euros', () => {
     // GIVEN: ana@gmail.com con sesión, ruta de 100 km calculada y el Tesla Model 3 (15 kWh/100 km) seleccionado
     const { usuario, token } = await crearUsuarioConSesion();
     const vehiculo = await crearVehiculo(bd.prisma, usuario.id, tesla);
-    const ruta = rutaCalculadaDePrueba(100);
+    const ruta = solicitudCosteDePrueba('COCHE', 100);
 
     // WHEN: el usuario quiere que se calcule el coste del trayecto
     const coste = await servicio.calcularCoste(token, ruta, vehiculo.id);
@@ -194,7 +189,7 @@ describe('HU16 · Coste en euros', () => {
     // GIVEN: ana@gmail.com con sesión, ruta de 100 km calculada y el Yaris híbrido seleccionado
     const { usuario, token } = await crearUsuarioConSesion();
     const vehiculo = await crearVehiculo(bd.prisma, usuario.id, yaris);
-    const ruta = rutaCalculadaDePrueba(100);
+    const ruta = solicitudCosteDePrueba('COCHE', 100);
 
     // WHEN: el usuario quiere que se calcule el coste del trayecto
     const coste = await servicio.calcularCoste(token, ruta, vehiculo.id);
@@ -209,7 +204,7 @@ describe('HU16 · Coste en euros', () => {
     const { usuario, token } = await crearUsuarioConSesion();
     const vehiculoYaris = await crearVehiculo(bd.prisma, usuario.id, yaris);
     const vehiculoPolo = await crearVehiculo(bd.prisma, usuario.id, polo);
-    const ruta = rutaCalculadaDePrueba(100);
+    const ruta = solicitudCosteDePrueba('COCHE', 100);
 
     // WHEN: calcula el coste con el Yaris y luego lo recalcula con el Polo
     const costeYaris = await servicio.calcularCoste(token, ruta, vehiculoYaris.id);
@@ -228,7 +223,7 @@ describe('HU16 · Coste en euros', () => {
 
     await expect(servicio.calcularCoste(
       token,
-      rutaCalculadaDePrueba(),
+      solicitudCosteDePrueba(),
       '00000000-0000-4000-8000-000000000001',
     ))
       .rejects.toThrow(NoVehicleSelectedException);
@@ -237,7 +232,7 @@ describe('HU16 · Coste en euros', () => {
   it('EI16.2 · vehículos registrados pero ninguno seleccionado', async () => {
     const { usuario, token } = await crearUsuarioConSesion();
     await crearVehiculo(bd.prisma, usuario.id, yaris);
-    await expect(servicio.calcularCoste(token, rutaCalculadaDePrueba(), null))
+    await expect(servicio.calcularCoste(token, solicitudCosteDePrueba(), null))
       .rejects.toThrow(NoVehicleSelectedException);
   });
 
@@ -247,7 +242,7 @@ describe('HU16 · Coste en euros', () => {
       // GIVEN: usuario con sesión, ruta calculada en un modo distinto de coche y vehículo seleccionado
       const { usuario, token } = await crearUsuarioConSesion();
       const vehiculo = await crearVehiculo(bd.prisma, usuario.id, yaris);
-      const ruta = { ...rutaCalculadaDePrueba(), modo };
+      const ruta = solicitudCosteDePrueba(modo);
 
       // WHEN: el usuario solicita el coste en euros de una ruta a pie o en bicicleta
       // THEN: se rechaza la operación con NoVehicleSelectedException
@@ -255,5 +250,16 @@ describe('HU16 · Coste en euros', () => {
         .rejects.toThrow(NoVehicleSelectedException);
     },
   );
+
+  it('EI16.4 · usuario sin sesión iniciada', async () => {
+    const usuario = await crearUsuario(bd.prisma, { correo: 'ana@gmail.com' });
+    const vehiculo = await crearVehiculo(bd.prisma, usuario.id, yaris);
+
+    await expect(servicio.calcularCoste(
+      'token-sin-sesion',
+      solicitudCosteDePrueba(),
+      vehiculo.id,
+    )).rejects.toThrow(NotLoggedInUserException);
+  });
 
 });

@@ -7,7 +7,7 @@ import type { CalculadorRutas } from '../../src/rutas/application/ports/calculad
 import { FabricaEstrategiaCoste } from '../../src/rutas/application/coste/fabrica-estrategia-coste.js';
 import { RutasService } from '../../src/rutas/application/rutas.service.js';
 import { APIConnectionException } from '../../src/rutas/domain/excepciones.js';
-import type { RutaCalculada } from '../../src/rutas/domain/ruta.js';
+import type { SolicitudCosteRuta } from '../../src/rutas/domain/ruta.js';
 import { PrismaRutaRepository } from '../../src/rutas/infrastructure/prisma-ruta.repository.js';
 import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memoria-registro-procesos.js';
 import { SesionService } from '../../src/usuarios/application/sesion.service.js';
@@ -57,16 +57,10 @@ describe('HU16 · Integración del coste de ruta', () => {
     },
   };
 
-  const ruta: RutaCalculada = {
+  const solicitud: SolicitudCosteRuta = {
     distanciaKm: 74.51,
     duracionMinutos: 58,
-    trayecto: {
-      type: 'LineString',
-      coordinates: [
-        [-0.05, 39.98],
-        [-0.37, 39.47],
-      ],
-    },
+    modo: 'COCHE',
   };
 
   beforeAll(async () => {
@@ -114,7 +108,7 @@ describe('HU16 · Integración del coste de ruta', () => {
       consumo: 6.5,
     });
 
-    const coste = await servicio.calcularCoste(token, ruta, vehiculo.id);
+    const coste = await servicio.calcularCoste(token, solicitud, vehiculo.id);
 
     expect(coste).toEqual({
       valor: 7.26,
@@ -136,7 +130,7 @@ describe('HU16 · Integración del coste de ruta', () => {
       consumo: 15,
     });
 
-    const coste = await servicio.calcularCoste(token, ruta, vehiculo.id);
+    const coste = await servicio.calcularCoste(token, solicitud, vehiculo.id);
 
     expect(coste).toEqual({
       valor: 2.07,
@@ -161,7 +155,7 @@ describe('HU16 · Integración del coste de ruta', () => {
       precioMedio: vi.fn().mockRejectedValue(new APIConnectionException()),
     };
 
-    await expect(crearServicio(preciosFallidos).calcularCoste(token, ruta, vehiculo.id))
+    await expect(crearServicio(preciosFallidos).calcularCoste(token, solicitud, vehiculo.id))
       .rejects.toThrow(APIConnectionException);
   });
 
@@ -181,7 +175,7 @@ describe('HU16 · Integración del coste de ruta', () => {
     };
 
     await expect(crearServicio(preciosCombustibleFalsos, preciosElectricidadFallidos)
-      .calcularCoste(token, ruta, vehiculo.id))
+      .calcularCoste(token, solicitud, vehiculo.id))
       .rejects.toThrow(APIConnectionException);
   });
 });
