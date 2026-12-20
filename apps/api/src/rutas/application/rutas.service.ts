@@ -6,7 +6,6 @@ import type { Coste } from '../domain/coste.js';
 import type {
   DatosRuta,
   PuntoRuta,
-  SolicitudCosteRuta,
   Ruta,
   RutaCalculada,
   SolicitudCosteRuta,
