@@ -88,3 +88,10 @@ export class RouteAlreadyFavoriteException extends Error {
     this.name = 'RouteAlreadyFavoriteException';
   }
 }
+
+export class RouteFavoriteLimitExceededException extends Error {
+  constructor() {
+    super('Se ha alcanzado el límite de cinco rutas favoritas');
+    this.name = 'RouteFavoriteLimitExceededException';
+  }
+}
