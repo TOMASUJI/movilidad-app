@@ -76,4 +76,9 @@ export class RouteAlreadySavedException extends Error {
     this.name = 'RouteAlreadySavedException';
   }
 }
-
+export class RouteNotSavedException extends Error {
+  constructor() {
+    super('La ruta no está guardada para este usuario');
+    this.name = 'RouteNotSavedException';
+  }
+}
