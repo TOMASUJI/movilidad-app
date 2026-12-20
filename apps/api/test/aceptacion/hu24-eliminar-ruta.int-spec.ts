@@ -283,4 +283,43 @@ describe('HU24 · Eliminar ruta', () => {
       }),
     ).toEqual(rutaManolo);
   });
+
+  it('EI24.3 · rechaza eliminar dos veces la misma ruta', async () => {
+    // GIVEN: usuario con sesión y una ruta que ya ha eliminado
+    const { usuario, token, casa, trabajo } = await prepararUsuario();
+
+    const ruta = await crearRutaGuardada(bd.prisma, usuario.id, {
+      idOrigen: casa.id,
+      idDestino: trabajo.id,
+      modo: 'COCHE',
+      tipo: 'RAPIDA',
+      trayecto: {
+        type: 'LineString',
+        coordinates: [
+          [-3.7037, 40.4469],
+          [-3.6919, 40.4466],
+        ],
+      },
+    });
+
+    await servicio.eliminarRuta(token, ruta.id);
+
+    // WHEN + THEN: intenta eliminarla de nuevo
+    await expect(servicio.eliminarRuta(token, ruta.id)).rejects.toThrow(
+      RouteNotFoundException,
+    );
+
+    // THEN: la ruta sigue eliminada
+    expect(
+      await bd.prisma.ruta.findUnique({
+        where: { id: ruta.id },
+      }),
+    ).toBeNull();
+
+    expect(
+      await bd.prisma.ruta.count({
+        where: { idUsuario: usuario.id },
+      }),
+    ).toBe(0);
+  });
 });
