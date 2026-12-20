@@ -219,4 +219,37 @@ describe('HU24 · Eliminar ruta', () => {
     expect(restantes).toHaveLength(2);
     expect(restantes).toEqual(expect.arrayContaining([conservar, otra]));
   });
+
+  it('EI24.1 · si la ruta no existe, RouteNotFoundException y no elimina ninguna', async () => {
+    // GIVEN: usuario con sesión y una ruta guardada
+    const { usuario, token, casa, trabajo } = await prepararUsuario();
+
+    const existente = await crearRutaGuardada(bd.prisma, usuario.id, {
+      idOrigen: casa.id,
+      idDestino: trabajo.id,
+      modo: 'COCHE',
+      tipo: 'RAPIDA',
+      trayecto: {
+        type: 'LineString',
+        coordinates: [
+          [-3.7037, 40.4469],
+          [-3.6919, 40.4466],
+        ],
+      },
+    });
+
+    const idInexistente = randomUUID();
+
+    // WHEN + THEN: intenta eliminar una ruta inexistente
+    await expect(servicio.eliminarRuta(token, idInexistente)).rejects.toThrow(
+      RouteNotFoundException,
+    );
+
+    // THEN: la ruta existente permanece intacta
+    const guardadas = await bd.prisma.ruta.findMany({
+      where: { idUsuario: usuario.id },
+    });
+
+    expect(guardadas).toEqual([existente]);
+  });
 });
