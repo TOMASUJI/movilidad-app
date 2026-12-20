@@ -564,7 +564,7 @@ describe('HU27 · Favoritos de rutas', () => {
     });
   });
 
-  it('Adicional · sin sesión no permite marcar ni desmarcar favoritas', async () => {
+  it('EI27.5 · sin sesión no permite marcar ni desmarcar favoritas', async () => {
     // GIVEN: existen una ruta normal y una favorita
     const { usuario, casa, trabajo } = await prepararUsuario();
 
@@ -595,5 +595,50 @@ describe('HU27 · Favoritos de rutas', () => {
     expect(
       await bd.prisma.ruta.findUnique({ where: { id: favorita.id } }),
     ).toEqual(favorita);
+  });
+
+  it('EI27.6 · no permite modificar favoritas de otro usuario', async () => {
+    // GIVEN: Ana tiene sesión y Manolo tiene una ruta normal y una favorita
+    const ana = await prepararUsuario('ana@gmail.com');
+    const manolo = await prepararUsuario('manolo@gmail.com');
+
+    const normal = await prepararRuta(
+      manolo.usuario.id,
+      manolo.casa,
+      manolo.trabajo,
+      'RAPIDA',
+    );
+    const favorita = await prepararRuta(
+      manolo.usuario.id,
+      manolo.casa,
+      manolo.trabajo,
+      'CORTA',
+      true,
+    );
+
+    // WHEN + THEN: Ana intenta marcar la ruta normal de Manolo
+    await expect(servicio.marcarFavorito(ana.token, normal.id)).rejects.toThrow(
+      RouteNotSavedException,
+    );
+
+    // WHEN + THEN: Ana intenta desmarcar la favorita de Manolo
+    await expect(
+      servicio.desmarcarFavorito(ana.token, favorita.id),
+    ).rejects.toThrow(RouteNotSavedException);
+
+    // THEN: las rutas de Manolo permanecen intactas
+    const guardadas = await bd.prisma.ruta.findMany({
+      where: { idUsuario: manolo.usuario.id },
+    });
+
+    expect(guardadas).toHaveLength(2);
+    expect(guardadas).toEqual(expect.arrayContaining([normal, favorita]));
+
+    // THEN: no se crea ninguna ruta para Ana
+    expect(
+      await bd.prisma.ruta.count({
+        where: { idUsuario: ana.usuario.id },
+      }),
+    ).toBe(0);
   });
 });
