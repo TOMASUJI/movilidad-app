@@ -322,4 +322,35 @@ describe('HU24 · Eliminar ruta', () => {
       }),
     ).toBe(0);
   });
+
+  it('EI24.4 · rechaza eliminar una ruta sin sesión válida', async () => {
+    // GIVEN: un usuario tiene una ruta guardada
+    const { usuario, casa, trabajo } = await prepararUsuario();
+
+    const ruta = await crearRutaGuardada(bd.prisma, usuario.id, {
+      idOrigen: casa.id,
+      idDestino: trabajo.id,
+      modo: 'COCHE',
+      tipo: 'RAPIDA',
+      trayecto: {
+        type: 'LineString',
+        coordinates: [
+          [casa.longitud, casa.latitud],
+          [trabajo.longitud, trabajo.latitud],
+        ],
+      },
+    });
+
+    // WHEN + THEN: intenta eliminarla con un token sin sesión
+    await expect(
+      servicio.eliminarRuta('token-sin-sesion', ruta.id),
+    ).rejects.toThrow(NotLoggedInUserException);
+
+    // THEN: la ruta permanece intacta en la base de datos
+    expect(
+      await bd.prisma.ruta.findUnique({
+        where: { id: ruta.id },
+      }),
+    ).toEqual(ruta);
+  });
 });
