@@ -252,4 +252,35 @@ describe('HU24 · Eliminar ruta', () => {
 
     expect(guardadas).toEqual([existente]);
   });
+  it('EI24.2 · rechaza eliminar una ruta de otro usuario', async () => {
+    // GIVEN: Ana tiene sesión y Manolo tiene una ruta guardada
+    const ana = await prepararUsuario('ana@gmail.com');
+    const manolo = await prepararUsuario('manolo@gmail.com');
+
+    const rutaManolo = await crearRutaGuardada(bd.prisma, manolo.usuario.id, {
+      idOrigen: manolo.casa.id,
+      idDestino: manolo.trabajo.id,
+      modo: 'COCHE',
+      tipo: 'RAPIDA',
+      trayecto: {
+        type: 'LineString',
+        coordinates: [
+          [-3.7037, 40.4469],
+          [-3.6919, 40.4466],
+        ],
+      },
+    });
+
+    // WHEN + THEN: Ana intenta eliminar la ruta de Manolo
+    await expect(
+      servicio.eliminarRuta(ana.token, rutaManolo.id),
+    ).rejects.toThrow(RouteNotFoundException);
+
+    // THEN: la ruta de Manolo sigue existiendo sin modificaciones
+    expect(
+      await bd.prisma.ruta.findUnique({
+        where: { id: rutaManolo.id },
+      }),
+    ).toEqual(rutaManolo);
+  });
 });
