@@ -3,20 +3,96 @@ import type { RutaRepository } from '../application/ports/ruta.repository.js';
 import type { DatosRuta, Ruta } from '../domain/ruta.js';
 
 export class PrismaRutaRepository implements RutaRepository {
-  constructor(private readonly prisma: PrismaClient) {}       // Recibe la conexión ya abierta
+  constructor(private readonly prisma: PrismaClient) {} // Recibe la conexión ya abierta
 
-  guardar(idUsuario: string, datos: DatosRuta): Promise<Ruta> {
-    throw new Error("No implementado (HU22)")
+  async guardar(idUsuario: string, datos: DatosRuta): Promise<Ruta> {
+    const guardada = await this.prisma.ruta.create({
+      data: {
+        ...datos,
+        idUsuario,
+        favorito: false,
+        trayecto: {
+          type: datos.trayecto.type,
+          coordinates: datos.trayecto.coordinates,
+        },
+      },
+    });
+
+    return {
+      ...guardada,
+      trayecto: datos.trayecto,
+    };
   }
   buscarPorId(idUsuario: string, id: string): Promise<Ruta | null> {
-    throw new Error("No implementado (HU09, HU10)");
+    throw new Error('No implementado (HU09, HU10)');
   }
 
-  listarPorUsuario(idUsuario: string): Promise<Ruta[]> {
-    throw new Error("No implementado (HU23)");
+  async listarPorUsuario(idUsuario: string): Promise<Ruta[]> {
+    const guardadas = await this.prisma.ruta.findMany({
+      where: { idUsuario },
+      orderBy: { favorito: 'desc' },
+    });
+
+    return guardadas.map((ruta): Ruta => {
+      const trayecto = ruta.trayecto;
+
+      if (
+        !trayecto ||
+        typeof trayecto !== 'object' ||
+        Array.isArray(trayecto) ||
+        trayecto.type !== 'LineString' ||
+        !Array.isArray(trayecto.coordinates)
+      ) {
+        throw new Error('El trayecto guardado no es válido');
+      }
+
+      const coordinates = trayecto.coordinates.map(
+        (punto): [number, number] => {
+          if (
+            !Array.isArray(punto) ||
+            punto.length !== 2 ||
+            typeof punto[0] !== 'number' ||
+            typeof punto[1] !== 'number'
+          ) {
+            throw new Error('Las coordenadas guardadas no son válidas');
+          }
+
+          return [punto[0], punto[1]];
+        },
+      );
+
+      return {
+        ...ruta,
+        trayecto: { type: 'LineString', coordinates },
+      };
+    });
   }
 
   eliminarRuta(idUsuario: string, id: string): Promise<void> {
-    throw new Error("No implementado (HU24)");
+    throw new Error('No implementado (HU24)');
+  }
+
+  async buscarDuplicada(
+    idUsuario: string,
+    datos: DatosRuta,
+  ): Promise<Ruta | null> {
+    const encontrada = await this.prisma.ruta.findFirst({
+      where: {
+        idUsuario,
+        idOrigen: datos.idOrigen,
+        idDestino: datos.idDestino,
+        modo: datos.modo,
+        tipo: datos.tipo,
+      },
+    });
+
+    if (!encontrada) {
+      return null;
+    }
+
+    return {
+      ...encontrada,
+      trayecto: datos.trayecto,
+    };
   }
 }
