@@ -21,8 +21,11 @@ import { Argon2Cifrador } from '../../src/usuarios/infrastructure/argon2-cifrado
 import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memoria-registro-procesos.js';
 import { RutasService } from '../../src/rutas/application/rutas.service.js';
 import { PrismaRutaRepository } from '../../src/rutas/infrastructure/prisma-ruta.repository.js';
+import { PrismaVehiculoRepository } from '../../src/vehiculos/infrastructure/prisma-vehiculo.repository.js';
+import { PrismaLugarRepository } from '../../src/lugares/infrastructure/prisma-lugar.repository.js';
 import { FabricaEstrategiaCoste } from '../../src/rutas/application/coste/fabrica-estrategia-coste.js';
 import { DatosLugar } from '../../src/lugares/domain/lugar.js';
+import type { Geocodificador } from '../../src/lugares/application/ports/geocodificador.js';
 import { NoCaloriesAvailableException, RouteNotFoundException, RouteUnavailableException } from '../../src/rutas/domain/excepciones.js';
 import { SolicitudCosteRuta } from '../../src/rutas/domain/ruta.js';
 import { CalculadorRutas } from '../../src/rutas/application/ports/calculadora-rutas.js';
@@ -37,6 +40,12 @@ describe('HU17 · Coste en calorias', () => {
     bd = await prepararBaseDatosPruebas();
   });
 
+  const geocodificadorNoUsado: Geocodificador = {
+    async buscar() {
+      throw new Error('HU17 no usa el geocodificador');
+    },
+  };
+
   beforeEach(async () => {
     await vaciarBaseDatos(bd.prisma);
     const procesos = new MemoriaRegistroProcesos();
@@ -46,8 +55,14 @@ describe('HU17 · Coste en calorias', () => {
       new Argon2Cifrador(),
       procesos,
     );
-    servicio = new RutasService( new PrismaRutaRepository(bd.prisma),
-      sesion, calculadorDePrueba , new FabricaEstrategiaCoste(),
+    servicio = new RutasService(
+      new PrismaRutaRepository(bd.prisma),
+      sesion,
+      calculadorDePrueba,
+      new FabricaEstrategiaCoste(),
+      new PrismaVehiculoRepository(bd.prisma),
+      new PrismaLugarRepository(bd.prisma),
+      geocodificadorNoUsado,
     );
   });
 
