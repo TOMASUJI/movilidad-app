@@ -22,6 +22,7 @@ import {
   crearUsuario,
   vaciarBaseDatos,
 } from '../support/datos-pruebas.js';
+import { preciosCombustibleNoUsados, preciosElectricidadNoUsados } from '../support/precios-no-usados.js';
 
 import { RutasService } from '../../src/rutas/application/rutas.service.js';
 import { PrismaRutaRepository } from '../../src/rutas/infrastructure/prisma-ruta.repository.js';
@@ -77,7 +78,7 @@ describe('HU22 · Guardar ruta', () => {
       new PrismaRutaRepository(bd.prisma),
       sesion,
       calculador,
-      new FabricaEstrategiaCoste(),
+      new FabricaEstrategiaCoste(preciosCombustibleNoUsados, preciosElectricidadNoUsados),
       new PrismaVehiculoRepository(bd.prisma),
       new PrismaLugarRepository(bd.prisma),
       geocodificador,
