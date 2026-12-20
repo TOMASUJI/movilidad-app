@@ -1,14 +1,30 @@
-
 import type { SesionService } from '../../usuarios/application/sesion.service.js';
 import type { CalculadorRutas } from './ports/calculadora-rutas.js';
 import type { RutaRepository } from './ports/ruta.repository.js';
 import type { FabricaEstrategiaCoste } from './coste/fabrica-estrategia-coste.js';
 import type { Coste } from '../domain/coste.js';
-import type { DatosRuta, Ruta, RutaCalculada, SolicitudCosteRuta, SolicitudRuta } from '../domain/ruta.js';
+import type {
+  DatosRuta,
+  PuntoRuta,
+  SolicitudCosteRuta,
+  Ruta,
+  RutaCalculada,
+  SolicitudRuta,
+} from '../domain/ruta.js';
 import type { VehiculoRepository } from '../../vehiculos/application/ports/vehiculo.repository.js';
 import type { LugarRepository } from '../../lugares/application/ports/lugar.repository.js';
 import type { Geocodificador } from '../../lugares/application/ports/geocodificador.js';
-import { NoCaloriesAvailableException, RouteUnavailableException } from '../domain/excepciones.js';
+import type { Coordenadas } from '../../lugares/domain/lugar.js';
+import {
+  NoCaloriesAvailableException,
+  RouteUnavailableException,
+  InvalidDestinationException,
+  RouteAlreadySavedException,
+  RouteNotAvailableException,
+  NoSavedRoutesException,
+  RouteNotFoundException,
+} from '../domain/excepciones.js';
+
 
 export class RutasService {
   constructor(
@@ -16,13 +32,76 @@ export class RutasService {
     private readonly sesion: SesionService,
     private readonly calculadorRutas: CalculadorRutas,
     private readonly fabricaEstrategiaCoste: FabricaEstrategiaCoste,
-    private readonly vehiculos: VehiculoRepository,      // HU16, HU20, HU21: el vehículo elegido es del usuario
-    private readonly lugares: LugarRepository,           // HU15: origen y destino son lugares guardados
-    private readonly geocodificador: Geocodificador,     // HU15: origen o destino como topónimo
+    private readonly vehiculos: VehiculoRepository, // HU16, HU20, HU21: el vehículo elegido es del usuario
+    private readonly lugares: LugarRepository, // HU15: origen y destino son lugares guardados
+    private readonly geocodificador: Geocodificador, // HU15: origen o destino como topónimo
   ) {}
 
-  async calcularRuta(token: string, datos: SolicitudRuta): Promise<RutaCalculada> {
-    throw new Error('No implementado (HU15)');
+  async calcularRuta(
+    token: string,
+    datos: SolicitudRuta,
+  ): Promise<RutaCalculada> {
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const origen = await this.resolverPunto(usuario.id, datos.origen); // Lugar guardado → coordenadas
+    const destino = await this.resolverPunto(usuario.id, datos.destino);
+
+    return this.calculadorRutas.calcular(origen, destino, datos.modo);
+  }
+
+  // Convierte un punto de la solicitud en las coordenadas que pide el calculador.
+  // De momento solo lugares guardados del usuario (HU15); topónimos y coordenadas los añadirán las historias que los usen.
+  private async resolverPunto(
+    idUsuario: string,
+    punto: PuntoRuta,
+  ): Promise<Coordenadas> {
+    if (punto.tipo !== 'lugar') {
+      throw new Error('No implementado: topónimos y coordenadas');
+    }
+
+    const lugares = await this.lugares.listarDeUsuario(idUsuario);
+    const lugar = lugares.find((l) => l.id === punto.idLugar);
+    if (!lugar) {
+      throw new InvalidDestinationException(); // No existe o no es del usuario: no se puede usar como punto
+    }
+
+    return { latitud: lugar.latitud, longitud: lugar.longitud };
+  }
+
+  // HU18 · La ruta más rápida entre dos puntos
+  async calcularRutaRapida(
+    token: string,
+    datos: SolicitudRuta,
+  ): Promise<RutaCalculada> {
+    return this.mejorRutaPosible(token, datos, (ruta) => ruta.duracionMinutos);
+  }
+
+  // HU19 · La ruta más corta entre dos puntos
+  async calcularRutaCorta(
+    token: string,
+    datos: SolicitudRuta,
+  ): Promise<RutaCalculada> {
+    return this.mejorRutaPosible(token, datos, (ruta) => ruta.distanciaKm);
+  }
+
+  // Lo común a las rutas "más…": pide las rutas posibles y se queda con la de menor valor según el criterio
+  private async mejorRutaPosible(
+    token: string,
+    datos: SolicitudRuta,
+    criterio: (ruta: RutaCalculada) => number,
+  ): Promise<RutaCalculada> {
+    const usuario = await this.sesion.usuarioDeSesion(token); // El portero
+
+    const origen = await this.resolverPunto(usuario.id, datos.origen); // Lugar guardado → coordenadas
+    const destino = await this.resolverPunto(usuario.id, datos.destino);
+
+    const posibles = await this.calculadorRutas.calcularAlternativas(
+      origen,
+      destino,
+      datos.modo,
+    );
+    return posibles.reduce((mejor, ruta) =>
+      criterio(ruta) < criterio(mejor) ? ruta : mejor,
+    );
   }
 
   // HU16 · Coste en euros.
@@ -41,14 +120,40 @@ export class RutasService {
   }
 
   async guardarRuta(token: string, datos: DatosRuta): Promise<Ruta> {
-    throw new Error('No implementado (HU22)');
+    const usuario = await this.sesion.usuarioDeSesion(token);
+
+    if (!datos || !datos.trayecto) {
+      throw new RouteNotAvailableException();
+    }
+
+    const duplicada = await this.rutas.buscarDuplicada(usuario.id, datos);
+
+    if (duplicada) {
+      throw new RouteAlreadySavedException();
+    }
+
+    return this.rutas.guardar(usuario.id, datos);
   }
 
   async listarRutasUsuario(token: string): Promise<Ruta[]> {
-    throw new Error('No implementado (HU23)');
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const rutas = await this.rutas.listarPorUsuario(usuario.id);
+
+    if (rutas.length === 0) {
+      throw new NoSavedRoutesException();
+    }
+
+    return rutas;
   }
 
   async eliminarRuta(token: string, idRuta: string): Promise<void> {
-    throw new Error('No implementado (HU24)');
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const ruta = await this.rutas.buscarPorId(usuario.id, idRuta);
+
+    if (!ruta) {
+      throw new RouteNotFoundException();
+    }
+
+    await this.rutas.eliminarRuta(usuario.id, idRuta);
   }
 }
