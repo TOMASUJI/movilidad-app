@@ -264,4 +264,39 @@ describe('HU27 · Favoritos de rutas', () => {
       false,
     ]);
   });
+
+  it('EV27.4 · marca la única ruta como favorita y conserva su posición', async () => {
+    // GIVEN: usuario con sesión y una única ruta guardada no favorita
+    const { usuario, token, casa, trabajo } = await prepararUsuario();
+    const ruta = await prepararRuta(usuario.id, casa, trabajo);
+
+    // WHEN: marca la ruta como favorita
+    const marcada = await servicio.marcarFavorito(token, ruta.id);
+
+    // THEN: devuelve la misma ruta con el estado actualizado
+    expect(marcada).toMatchObject({
+      id: ruta.id,
+      idUsuario: usuario.id,
+      favorito: true,
+    });
+
+    // THEN: en la base de datos solo cambia el estado de favorito
+    expect(
+      await bd.prisma.ruta.findUnique({
+        where: { id: ruta.id },
+      }),
+    ).toEqual({
+      ...ruta,
+      favorito: true,
+    });
+
+    // THEN: la lista sigue conteniendo únicamente esa ruta
+    const rutas = await servicio.listarRutasUsuario(token);
+
+    expect(rutas).toHaveLength(1);
+    expect(rutas[0]).toMatchObject({
+      id: ruta.id,
+      favorito: true,
+    });
+  });
 });
