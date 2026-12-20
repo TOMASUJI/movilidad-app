@@ -16,12 +16,12 @@ import type { LugarRepository } from '../../lugares/application/ports/lugar.repo
 import type { Geocodificador } from '../../lugares/application/ports/geocodificador.js';
 import type { Coordenadas } from '../../lugares/domain/lugar.js';
 import {
-  NoCaloriesAvailableException,
-  RouteUnavailableException,
   InvalidDestinationException,
   RouteAlreadySavedException,
   RouteNotAvailableException,
   NoSavedRoutesException,
+  NoCaloriesAvailableException,
+  RouteUnavailableException,
   RouteNotFoundException,
 } from '../domain/excepciones.js';
 
