@@ -35,7 +35,11 @@ import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memor
 import type { Lugar } from '../../src/lugares/domain/lugar.js';
 import type { TipoRuta } from '../../src/rutas/domain/ruta.js';
 
-import { RouteAlreadyFavoriteException, RouteNotSavedException } from '../../src/rutas/domain/excepciones.js';
+import {
+  RouteAlreadyFavoriteException,
+  RouteFavoriteLimitExceededException,
+  RouteNotSavedException,
+} from '../../src/rutas/domain/excepciones.js';
 
 describe('HU27 · Favoritos de rutas', () => {
   // ###### BLOQUE 2 ###### Preparación
@@ -522,5 +526,41 @@ describe('HU27 · Favoritos de rutas', () => {
     });
 
     expect(guardadas).toEqual([favorita]);
+  });
+
+  it('EI27.4 · con cinco favoritas rechaza una sexta y conserva todas intactas', async () => {
+    // GIVEN: usuario con sesión y cinco rutas favoritas
+    const { usuario, token, casa, trabajo, aeropuerto } =
+      await prepararUsuario();
+
+    await prepararRuta(usuario.id, casa, trabajo, 'RAPIDA', true);
+    await prepararRuta(usuario.id, casa, trabajo, 'CORTA', true);
+    await prepararRuta(usuario.id, casa, trabajo, 'ECONOMICA', true);
+    await prepararRuta(usuario.id, casa, trabajo, 'ECOLOGICA', true);
+    await prepararRuta(usuario.id, casa, aeropuerto, 'RAPIDA', true);
+
+    const sexta = await prepararRuta(usuario.id, casa, aeropuerto, 'CORTA');
+
+    const antes = await bd.prisma.ruta.findMany({
+      where: { idUsuario: usuario.id },
+      orderBy: { id: 'asc' },
+    });
+
+    // WHEN + THEN: intenta marcar una sexta favorita
+    await expect(servicio.marcarFavorito(token, sexta.id)).rejects.toThrow(
+      RouteFavoriteLimitExceededException,
+    );
+
+    // THEN: todas las rutas conservan exactamente su estado anterior
+    const despues = await bd.prisma.ruta.findMany({
+      where: { idUsuario: usuario.id },
+      orderBy: { id: 'asc' },
+    });
+
+    expect(despues).toEqual(antes);
+    expect(despues.filter((ruta) => ruta.favorito)).toHaveLength(5);
+    expect(despues.find((ruta) => ruta.id === sexta.id)).toMatchObject({
+      favorito: false,
+    });
   });
 });
