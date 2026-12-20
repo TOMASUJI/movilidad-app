@@ -35,7 +35,7 @@ import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memor
 import type { Lugar } from '../../src/lugares/domain/lugar.js';
 import type { TipoRuta } from '../../src/rutas/domain/ruta.js';
 
-import { RouteNotSavedException } from '../../src/rutas/domain/excepciones.js';
+import { RouteAlreadyFavoriteException, RouteNotSavedException } from '../../src/rutas/domain/excepciones.js';
 
 describe('HU27 · Favoritos de rutas', () => {
   // ###### BLOQUE 2 ###### Preparación
@@ -498,5 +498,29 @@ describe('HU27 · Favoritos de rutas', () => {
     });
 
     expect(guardadas).toEqual([existente]);
+  });
+
+  it('EI27.3 · rechaza marcar una ruta que ya es favorita', async () => {
+    // GIVEN: usuario con sesión y una ruta ya favorita
+    const { usuario, token, casa, trabajo } = await prepararUsuario();
+    const favorita = await prepararRuta(
+      usuario.id,
+      casa,
+      trabajo,
+      'RAPIDA',
+      true,
+    );
+
+    // WHEN + THEN: intenta marcarla de nuevo
+    await expect(servicio.marcarFavorito(token, favorita.id)).rejects.toThrow(
+      RouteAlreadyFavoriteException,
+    );
+
+    // THEN: se conserva la misma ruta sin modificar ni duplicar
+    const guardadas = await bd.prisma.ruta.findMany({
+      where: { idUsuario: usuario.id },
+    });
+
+    expect(guardadas).toEqual([favorita]);
   });
 });
