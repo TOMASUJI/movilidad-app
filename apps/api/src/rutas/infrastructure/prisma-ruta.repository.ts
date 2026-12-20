@@ -23,8 +23,44 @@ export class PrismaRutaRepository implements RutaRepository {
       trayecto: datos.trayecto,
     };
   }
-  buscarPorId(idUsuario: string, id: string): Promise<Ruta | null> {
-    throw new Error('No implementado (HU09, HU10)');
+  async buscarPorId(idUsuario: string, id: string): Promise<Ruta | null> {
+    const encontrada = await this.prisma.ruta.findFirst({
+      where: { id, idUsuario },
+    });
+
+    if (!encontrada) {
+      return null;
+    }
+
+    const trayecto = encontrada.trayecto;
+
+    if (
+      !trayecto ||
+      typeof trayecto !== 'object' ||
+      Array.isArray(trayecto) ||
+      trayecto.type !== 'LineString' ||
+      !Array.isArray(trayecto.coordinates)
+    ) {
+      throw new Error('El trayecto guardado no es válido');
+    }
+
+    const coordinates = trayecto.coordinates.map((punto): [number, number] => {
+      if (
+        !Array.isArray(punto) ||
+        punto.length !== 2 ||
+        typeof punto[0] !== 'number' ||
+        typeof punto[1] !== 'number'
+      ) {
+        throw new Error('Las coordenadas guardadas no son válidas');
+      }
+
+      return [punto[0], punto[1]];
+    });
+
+    return {
+      ...encontrada,
+      trayecto: { type: 'LineString', coordinates },
+    };
   }
 
   async listarPorUsuario(idUsuario: string): Promise<Ruta[]> {
@@ -68,8 +104,10 @@ export class PrismaRutaRepository implements RutaRepository {
     });
   }
 
-  eliminarRuta(idUsuario: string, id: string): Promise<void> {
-    throw new Error('No implementado (HU24)');
+  async eliminarRuta(idUsuario: string, id: string): Promise<void> {
+    await this.prisma.ruta.delete({
+      where: { id, idUsuario },
+    });
   }
 
   async buscarDuplicada(

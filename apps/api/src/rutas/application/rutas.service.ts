@@ -20,7 +20,8 @@ import {
   RouteNotAvailableException,
   NoSavedRoutesException, 
   NoCaloriesAvailableException, 
-  RouteUnavailableException
+  RouteUnavailableException,
+  RouteNotFoundException,
 } from '../domain/excepciones.js';
 
 export class RutasService {
@@ -144,6 +145,13 @@ export class RutasService {
   }
 
   async eliminarRuta(token: string, idRuta: string): Promise<void> {
-    throw new Error('No implementado (HU24)');
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const ruta = await this.rutas.buscarPorId(usuario.id, idRuta);
+
+    if (!ruta) {
+      throw new RouteNotFoundException();
+    }
+
+    await this.rutas.eliminarRuta(usuario.id, idRuta);
   }
 }
