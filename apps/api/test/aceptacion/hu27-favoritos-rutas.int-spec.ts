@@ -351,4 +351,38 @@ describe('HU27 · Favoritos de rutas', () => {
     ]);
     expect(despues.map((ruta) => ruta.favorito)).toEqual([false, false, false]);
   });
+
+  it('EV27.6 · marca solo la ruta seleccionada entre rutas de tipos distintos', async () => {
+    // GIVEN: dos rutas con los mismos lugares, pero tipos distintos
+    const { usuario, token, casa, trabajo } = await prepararUsuario();
+
+    const rapida = await prepararRuta(usuario.id, casa, trabajo, 'RAPIDA');
+    const corta = await prepararRuta(usuario.id, casa, trabajo, 'CORTA');
+
+    // WHEN: marca únicamente la ruta corta
+    await servicio.marcarFavorito(token, corta.id);
+
+    // THEN: la ruta corta queda marcada conservando sus demás datos
+    expect(
+      await bd.prisma.ruta.findUnique({
+        where: { id: corta.id },
+      }),
+    ).toEqual({
+      ...corta,
+      favorito: true,
+    });
+
+    // THEN: la ruta rápida permanece intacta
+    expect(
+      await bd.prisma.ruta.findUnique({
+        where: { id: rapida.id },
+      }),
+    ).toEqual(rapida);
+
+    expect(
+      await bd.prisma.ruta.count({
+        where: { idUsuario: usuario.id },
+      }),
+    ).toBe(2);
+  });
 });
