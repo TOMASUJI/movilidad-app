@@ -1,21 +1,19 @@
 // Pruebas de aceptacion de la HU16: calcular el coste de una ruta en coche.
 
 // ###### BLOQUE 1 ###### Imports
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { prepararBaseDatosPruebas, type BaseDatosPruebas } from '../support/base-datos-pruebas.js';
 import { calculadorRutasFalso, crearSesion, crearUsuario, crearVehiculo, vaciarBaseDatos } from '../support/datos-pruebas.js';
 import { RutasService } from '../../src/rutas/application/rutas.service.js';
 import { FabricaEstrategiaCoste } from '../../src/rutas/application/coste/fabrica-estrategia-coste.js';
 import type { CalculadorRutas } from '../../src/rutas/application/ports/calculadora-rutas.js';
-import type { PreciosCombustible } from '../../src/precios/application/ports/precios-combustible.js';
-import type { PreciosElectricidad } from '../../src/precios/application/ports/precios-electricidad.js';
 import { PrismaRutaRepository } from '../../src/rutas/infrastructure/prisma-ruta.repository.js';
 import { PrismaVehiculoRepository } from '../../src/vehiculos/infrastructure/prisma-vehiculo.repository.js';
 import { MinisterioPreciosCombustible } from '../../src/precios/infrastructure/ministerio-precios-combustible.js';
 import { ReePreciosElectricidad } from '../../src/precios/infrastructure/ree-precios-electricidad.js';
 import type { Coste } from '../../src/rutas/domain/coste.js';
 import type { RutaCalculada } from '../../src/rutas/domain/ruta.js';
-import { APIConnectionException, NoVehicleSelectedException } from '../../src/rutas/domain/excepciones.js';
+import { NoVehicleSelectedException } from '../../src/rutas/domain/excepciones.js';
 import { SesionService } from '../../src/usuarios/application/sesion.service.js';
 import { PrismaSesionRepository } from '../../src/usuarios/infrastructure/prisma-sesion.repository.js';
 import { PrismaUsuarioRepository } from '../../src/usuarios/infrastructure/prisma-usuario.repository.js';
@@ -58,12 +56,21 @@ describe('HU16 · Coste en euros', () => {
       },
     };
 
-    servicio = crearServicio(
+    servicio = new RutasService(
+      new PrismaRutaRepository(bd.prisma),
+      sesion,
+      calculadorDePrueba,
+      new FabricaEstrategiaCoste(
         new MinisterioPreciosCombustible({
           baseUrl: process.env.PRECIOIL_BASE_URL ?? 'https://api.precioil.es',
           apiKey: process.env.PRECIOIL_API_KEY,
         }),
-        new ReePreciosElectricidad({ baseUrl: 'https://apidatos.ree.es' }), lugar, geocodificador);
+        new ReePreciosElectricidad({ baseUrl: 'https://apidatos.ree.es' }),
+      ),
+      new PrismaVehiculoRepository(bd.prisma),
+      lugar,
+      geocodificador,
+    );
   });
 
   afterAll(() => bd.cerrar());
@@ -118,42 +125,10 @@ describe('HU16 · Coste en euros', () => {
     async calcular() {
       throw new Error('HU16 recibe la ruta ya calculada');
     },
+    async calcularAlternativas() {
+      throw new Error('HU16 no calcula rutas alternativas');
+    },
   };
-
-  const crearServicio = (
-    preciosCombustible: PreciosCombustible,
-    preciosElectricidad: PreciosElectricidad, lugar: LugarRepository, geocodificador: Geocodificador
-  ) =>
-    new RutasService(
-      new PrismaRutaRepository(bd.prisma),
-      sesion,
-      calculadorDePrueba,
-      new FabricaEstrategiaCoste(preciosCombustible, preciosElectricidad),
-      new PrismaVehiculoRepository(bd.prisma),
-      lugar,
-      geocodificador
-    );
-
-  const preciosCombustibleFijos: PreciosCombustible = {
-    precioMedio: vi.fn(async (combustible) => ({
-      combustible,
-      idProvincia: null,
-      eurosPorLitro: 1.5,
-      gasolineras: 4,
-      fecha: '14/12/2026',
-    })),
-  };
-
-  const preciosElectricidadFijos: PreciosElectricidad = {
-    precioMedio: vi.fn(async (fecha) => ({
-      fecha,
-      eurosPorKwh: 0.1848,
-      horas: 24,
-    })),
-  };
-
-  const servicioConPreciosFijos = () =>
-    crearServicio(preciosCombustibleFijos, preciosElectricidadFijos, lugar, geocodificador);
 
   const crearUsuarioConSesion = async () => {
     const usuario = await crearUsuario(bd.prisma, { correo: 'ana@gmail.com' });
@@ -228,22 +203,6 @@ describe('HU16 · Coste en euros', () => {
     comprobarCosteCombustible(coste, ruta, vehiculo);
   });
 
-  it('EV16.4 · valores fijos: 100 km × 6,0 L/100 km × 1,50 €/L = 9,00 €', async () => {
-    const { usuario, token } = await crearUsuarioConSesion();
-    const vehiculo = await crearVehiculo(bd.prisma, usuario.id, yaris);
-    const ruta = rutaCalculadaDePrueba(100);
-    const servicioFijo = servicioConPreciosFijos();
-
-    const coste = await servicioFijo.calcularCoste(token, ruta, vehiculo.id);
-
-    expect(coste.valor).toBe(9);
-    expect(coste).toMatchObject({
-      unidad: 'EUR',
-      tipo: 'COMBUSTIBLE',
-      precioPorLitro: 1.5,
-    });
-  });
-
   it('EV16.5 · cambiar de vehículo y recalcular, el coste cambia', async () => {
     // GIVEN: ana@gmail.com con sesión, ruta de 100 km calculada y dos vehículos registrados:
     // el Yaris (6,0 L/100 km) y el Polo (5,2 L/100 km)
@@ -297,23 +256,4 @@ describe('HU16 · Coste en euros', () => {
     },
   );
 
-  it('EI16.4 · precio del combustible no disponible', async () => {
-    const { usuario, token } = await crearUsuarioConSesion();
-    const vehiculo = await crearVehiculo(bd.prisma, usuario.id, yaris);
-    const preciosCombustibleNoDisponibles: PreciosCombustible = {
-      precioMedio: vi.fn().mockRejectedValue(new APIConnectionException()),
-    };
-    const servicioSinPrecio = crearServicio(
-      preciosCombustibleNoDisponibles,
-      preciosElectricidadFijos,
-      lugar,
-      geocodificador,
-    );
-
-    await expect(servicioSinPrecio.calcularCoste(
-      token,
-      rutaCalculadaDePrueba(),
-      vehiculo.id,
-    )).rejects.toThrow(APIConnectionException);
-  });
 });

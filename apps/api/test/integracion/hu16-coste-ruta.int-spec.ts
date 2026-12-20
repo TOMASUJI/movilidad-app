@@ -15,6 +15,8 @@ import { Argon2Cifrador } from '../../src/usuarios/infrastructure/argon2-cifrado
 import { PrismaSesionRepository } from '../../src/usuarios/infrastructure/prisma-sesion.repository.js';
 import { PrismaUsuarioRepository } from '../../src/usuarios/infrastructure/prisma-usuario.repository.js';
 import { PrismaVehiculoRepository } from '../../src/vehiculos/infrastructure/prisma-vehiculo.repository.js';
+import { PrismaLugarRepository } from '../../src/lugares/infrastructure/prisma-lugar.repository.js';
+import type { Geocodificador } from '../../src/lugares/application/ports/geocodificador.js';
 
 describe('HU16 · Integración del coste de ruta', () => {
   let bd: BaseDatosPruebas;
@@ -43,6 +45,15 @@ describe('HU16 · Integración del coste de ruta', () => {
   const calculadorQueNoSeUsa: CalculadorRutas = {
     async calcular() {
       throw new Error('HU16 recibe la ruta ya calculada');
+    },
+    async calcularAlternativas() {
+      throw new Error('HU16 no calcula rutas alternativas');
+    },
+  };
+
+  const geocodificadorQueNoSeUsa: Geocodificador = {
+    async buscar() {
+      throw new Error('HU16 no usa el geocodificador');
     },
   };
 
@@ -87,6 +98,8 @@ describe('HU16 · Integración del coste de ruta', () => {
       calculadorQueNoSeUsa,
       new FabricaEstrategiaCoste(preciosCombustible, preciosElectricidad),
       new PrismaVehiculoRepository(bd.prisma),
+      new PrismaLugarRepository(bd.prisma),
+      geocodificadorQueNoSeUsa,
     );
 
   it('calcula 7,26 € para 74,51 km, 6,5 L/100 km y 1,50 €/L', async () => {
