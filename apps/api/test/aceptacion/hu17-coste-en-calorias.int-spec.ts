@@ -83,6 +83,9 @@ describe('HU17 · Coste en calorias', () => {
         },
       };
     },
+    async calcularAlternativas() {
+      throw new Error('HU17 no calcula alternativas');
+    }
   };
 
   const kcalEsperadas = (met: number, duracionMinutos: number) =>
