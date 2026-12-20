@@ -468,4 +468,35 @@ describe('HU27 · Favoritos de rutas', () => {
       }),
     ).toBe(0);
   });
+
+  it('EI27.2 · rechaza marcar como favorita una ruta eliminada', async () => {
+    // GIVEN: usuario con sesión y una ruta que ya fue eliminada
+    const { usuario, token, casa, trabajo } = await prepararUsuario();
+    const eliminada = await prepararRuta(usuario.id, casa, trabajo);
+
+    await bd.prisma.ruta.delete({
+      where: { id: eliminada.id },
+    });
+
+    // Otra ruta permanece guardada y debe conservarse intacta
+    const existente = await prepararRuta(usuario.id, casa, trabajo, 'CORTA');
+
+    // WHEN + THEN: intenta marcar la ruta eliminada
+    await expect(servicio.marcarFavorito(token, eliminada.id)).rejects.toThrow(
+      RouteNotSavedException,
+    );
+
+    // THEN: no se recrea la ruta eliminada ni se modifica la existente
+    expect(
+      await bd.prisma.ruta.findUnique({
+        where: { id: eliminada.id },
+      }),
+    ).toBeNull();
+
+    const guardadas = await bd.prisma.ruta.findMany({
+      where: { idUsuario: usuario.id },
+    });
+
+    expect(guardadas).toEqual([existente]);
+  });
 });
