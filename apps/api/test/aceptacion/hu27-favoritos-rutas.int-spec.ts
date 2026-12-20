@@ -385,4 +385,61 @@ describe('HU27 · Favoritos de rutas', () => {
       }),
     ).toBe(2);
   });
+
+  it('EV27.7 · marcar una favorita no afecta a las rutas de otro usuario', async () => {
+    // GIVEN: dos usuarios con sesión y rutas guardadas
+    const ana = await prepararUsuario('ana@gmail.com');
+    const manolo = await prepararUsuario('manolo@gmail.com');
+
+    const rutaAna = await prepararRuta(ana.usuario.id, ana.casa, ana.trabajo);
+
+    const primeraManolo = await prepararRuta(
+      manolo.usuario.id,
+      manolo.casa,
+      manolo.trabajo,
+      'RAPIDA',
+    );
+    const segundaManolo = await prepararRuta(
+      manolo.usuario.id,
+      manolo.casa,
+      manolo.trabajo,
+      'CORTA',
+    );
+
+    const listaManoloAntes = await servicio.listarRutasUsuario(manolo.token);
+
+    // WHEN: Ana marca su ruta como favorita
+    await servicio.marcarFavorito(ana.token, rutaAna.id);
+
+    // THEN: la ruta de Ana queda marcada
+    expect(
+      await bd.prisma.ruta.findUnique({
+        where: { id: rutaAna.id },
+      }),
+    ).toEqual({
+      ...rutaAna,
+      favorito: true,
+    });
+
+    // THEN: los datos y el orden de la lista de Manolo no cambian
+    const listaManoloDespues = await servicio.listarRutasUsuario(manolo.token);
+
+    expect(listaManoloDespues).toEqual(listaManoloAntes);
+    expect(listaManoloDespues).toHaveLength(2);
+    expect(listaManoloDespues.map((ruta) => ruta.id)).toEqual(
+      expect.arrayContaining([primeraManolo.id, segundaManolo.id]),
+    );
+
+    expect(
+      await bd.prisma.ruta.findUnique({
+        where: { id: primeraManolo.id },
+      }),
+    ).toEqual(primeraManolo);
+
+    expect(
+      await bd.prisma.ruta.findUnique({
+        where: { id: segundaManolo.id },
+      }),
+    ).toEqual(segundaManolo);
+  });
 });
