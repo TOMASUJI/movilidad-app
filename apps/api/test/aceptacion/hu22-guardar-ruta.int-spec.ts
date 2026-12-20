@@ -168,7 +168,7 @@ describe('HU22 · Guardar ruta', () => {
     expect(await bd.prisma.ruta.count()).toBe(0);
   });
 
-  it('EI22.2 · sin sesión iniciada, NotLoggedInUserException', async () => {
+  it('EI22.5 · sin sesión iniciada, NotLoggedInUserException', async () => {
     // GIVEN: usuario con lugares registrados, pero sin sesión iniciada
     const { token, datos } = await prepararRuta(false);
 
@@ -181,7 +181,7 @@ describe('HU22 · Guardar ruta', () => {
     expect(await bd.prisma.ruta.count()).toBe(0);
   });
 
-  it('EI22.3 · rechaza una ruta que ya está guardada', async () => {
+  it('EI22.2 · rechaza una ruta que ya está guardada', async () => {
     // GIVEN: usuario con sesión y una ruta ya guardada
     const { usuario, token, datos } = await prepararRuta();
     const existente = await crearRutaGuardada(bd.prisma, usuario.id, datos);
@@ -199,7 +199,7 @@ describe('HU22 · Guardar ruta', () => {
     expect(guardadas).toEqual([existente]);
   });
 
-  it('EV22.2 · permite guardar los mismos lugares con tipos distintos', async () => {
+  it('EV22.3 · permite guardar los mismos lugares con tipos distintos', async () => {
     // GIVEN: usuario con sesión y una ruta rápida ya guardada
     const { usuario, token, datos } = await prepararRuta();
     const existente = await crearRutaGuardada(bd.prisma, usuario.id, datos);

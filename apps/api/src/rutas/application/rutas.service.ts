@@ -3,7 +3,7 @@ import type { CalculadorRutas } from './ports/calculadora-rutas.js';
 import type { RutaRepository } from './ports/ruta.repository.js';
 import type { FabricaEstrategiaCoste } from './coste/fabrica-estrategia-coste.js';
 import type { Coste } from '../domain/coste.js';
-import { NoVehicleSelectedException, RouteNotAvailableException, RouteAlreadySavedException, NoSavedRoutesException, InvalidDestinationException } from '../domain/excepciones.js';
+import { NoVehicleSelectedException, RouteNotAvailableException, RouteAlreadySavedException, NoSavedRoutesException, InvalidDestinationException, RouteNotFoundException, } from '../domain/excepciones.js';
 import type {
   DatosRuta,
   PuntoRuta,
@@ -148,6 +148,13 @@ export class RutasService {
   }
 
   async eliminarRuta(token: string, idRuta: string): Promise<void> {
-    throw new Error('No implementado (HU24)');
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const ruta = await this.rutas.buscarPorId(usuario.id, idRuta);
+
+    if (!ruta) {
+      throw new RouteNotFoundException();
+    }
+
+    await this.rutas.eliminarRuta(usuario.id, idRuta);
   }
 }
