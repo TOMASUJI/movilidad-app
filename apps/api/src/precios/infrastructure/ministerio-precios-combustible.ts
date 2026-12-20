@@ -33,12 +33,15 @@ export class MinisterioPreciosCombustible implements PreciosCombustible {
     try {
       respuesta = await fetch(url, {
         headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(15_000),
       });
-    } catch {
+    } catch (error) {
+      console.error('Fallo de red llamando al Ministerio:', url, error, (error as Error & { cause?: unknown }).cause);
       throw new APIConnectionException();
     }
 
     if (!respuesta.ok) {
+      console.error('Ministerio respondió con status', respuesta.status);
       throw new APIConnectionException();
     }
 
