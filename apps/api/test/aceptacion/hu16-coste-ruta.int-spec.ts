@@ -62,8 +62,8 @@ describe('HU16 · Coste en euros', () => {
       calculadorDePrueba,
       new FabricaEstrategiaCoste(
         new MinisterioPreciosCombustible({
-          baseUrl: process.env.PRECIOIL_BASE_URL ?? 'https://api.precioil.es',
-          apiKey: process.env.PRECIOIL_API_KEY,
+          baseUrl:
+            'https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/EstacionesTerrestres/',
         }),
         new ReePreciosElectricidad({ baseUrl: 'https://apidatos.ree.es' }),
       ),
