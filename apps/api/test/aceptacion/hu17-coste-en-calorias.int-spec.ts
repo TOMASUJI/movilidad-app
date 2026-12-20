@@ -29,6 +29,7 @@ import type { Geocodificador } from '../../src/lugares/application/ports/geocodi
 import { NoCaloriesAvailableException, RouteNotFoundException, RouteUnavailableException } from '../../src/rutas/domain/excepciones.js';
 import { SolicitudCosteRuta } from '../../src/rutas/domain/ruta.js';
 import { CalculadorRutas } from '../../src/rutas/application/ports/calculadora-rutas.js';
+import { NotLoggedInUserException } from '../../src/usuarios/domain/excepciones.js';
 
 describe('HU17 · Coste en calorias', () => {
   // ###### BLOQUE 2 ###### Preparación
@@ -200,6 +201,15 @@ describe('HU17 · Coste en calorias', () => {
     // WHEN + THEN: lanza RouteUnavailableException
     await expect(servicio.calcularCalorias(token, sinRuta))
       .rejects.toThrow(RouteUnavailableException);
+  });
+
+  it('EI17.3 · usuario sin sesión iniciada', async () => {
+    await crearUsuario(bd.prisma, { correo: 'ana@gmail.com' });
+    const datosRutaCalculada = solicitudCoste({ modo: 'A_PIE' });
+
+    await expect(
+      servicio.calcularCalorias('token-sin-sesion', datosRutaCalculada),
+    ).rejects.toThrow(NotLoggedInUserException);
   });
 
 });
