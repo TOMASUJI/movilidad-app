@@ -9,6 +9,7 @@ import type {
   PuntoRuta,
   Ruta,
   RutaCalculada,
+  SolicitudCosteRuta,
   SolicitudRuta,
 } from '../domain/ruta.js';
 import type { VehiculoRepository } from '../../vehiculos/application/ports/vehiculo.repository.js';
@@ -96,9 +97,9 @@ export class RutasService {
   }
 
   // HU16 · Coste en euros.
-  async calcularCoste(token: string, datosRutaCalculada: RutaCalculada, idVehiculo: string | null): Promise<Coste> {
+  async calcularCoste( token: string, solicitud: SolicitudCosteRuta, idVehiculo: string | null,): Promise<Coste> {
     const usuario = await this.sesion.usuarioDeSesion(token);
-    if (('modo' in datosRutaCalculada && datosRutaCalculada.modo !== 'COCHE') || idVehiculo === null) {
+    if (solicitud.modo !== 'COCHE' || idVehiculo === null) {
       throw new NoVehicleSelectedException();
     }
 
@@ -108,11 +109,7 @@ export class RutasService {
     }
 
     const estrategia = this.fabricaEstrategiaCoste.crear('COCHE', vehiculo);
-    return estrategia.calcular({
-      distanciaKm: datosRutaCalculada.distanciaKm,
-      duracionMinutos: datosRutaCalculada.duracionMinutos,
-      modo: 'COCHE',
-    });
+    return estrategia.calcular(solicitud);
   }
 
   // HU17 · Calorías (a pie y bici).
