@@ -32,6 +32,9 @@ import { PrismaLugarRepository } from '../../src/lugares/infrastructure/prisma-l
 import type { Geocodificador } from '../../src/lugares/application/ports/geocodificador.js';
 import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memoria-registro-procesos.js';
 
+import type { Lugar } from '../../src/lugares/domain/lugar.js';
+import type { TipoRuta } from '../../src/rutas/domain/ruta.js';
+
 describe('HU27 · Favoritos de rutas', () => {
   // ###### BLOQUE 2 ###### Preparación
   let bd: BaseDatosPruebas;
@@ -107,6 +110,29 @@ describe('HU27 · Favoritos de rutas', () => {
     return { usuario, token, casa, trabajo, aeropuerto };
   }
 
+  async function prepararRuta(
+    idUsuario: string,
+    origen: Lugar,
+    destino: Lugar,
+    tipo: TipoRuta = 'RAPIDA',
+    favorito = false,
+  ) {
+    return crearRutaGuardada(bd.prisma, idUsuario, {
+      idOrigen: origen.id,
+      idDestino: destino.id,
+      modo: 'COCHE',
+      tipo,
+      favorito,
+      trayecto: {
+        type: 'LineString',
+        coordinates: [
+          [origen.longitud, origen.latitud],
+          [destino.longitud, destino.latitud],
+        ],
+      },
+    });
+  }
+
   // ###### BLOQUE 4 ###### Escenarios
   // Aquí añadiremos las pruebas.
 
@@ -168,5 +194,43 @@ describe('HU27 · Favoritos de rutas', () => {
       rutaAeropuerto.id,
       rutaTrabajo.id,
     ]);
+  });
+
+  it('EV27.2 · marca la tercera de cuatro rutas y la muestra primero', async () => {
+    // GIVEN: cuatro rutas guardadas en este orden, ninguna favorita
+    const { usuario, token, casa, trabajo } = await prepararUsuario();
+
+    const primera = await prepararRuta(usuario.id, casa, trabajo, 'RAPIDA');
+    const segunda = await prepararRuta(usuario.id, casa, trabajo, 'CORTA');
+    const tercera = await prepararRuta(usuario.id, casa, trabajo, 'ECONOMICA');
+    const cuarta = await prepararRuta(usuario.id, casa, trabajo, 'ECOLOGICA');
+
+    // WHEN: marca la tercera como favorita
+    await servicio.marcarFavorito(token, tercera.id);
+
+    // THEN: pasa al primer puesto y las demás conservan su orden original
+    const rutas = await servicio.listarRutasUsuario(token);
+
+    expect(rutas.map((ruta) => ruta.id)).toEqual([
+      tercera.id,
+      primera.id,
+      segunda.id,
+      cuarta.id,
+    ]);
+
+    // THEN: únicamente cambia el estado de favorito de la tercera
+    const guardadas = await bd.prisma.ruta.findMany({
+      where: { idUsuario: usuario.id },
+    });
+
+    expect(guardadas).toHaveLength(4);
+    expect(guardadas).toEqual(
+      expect.arrayContaining([
+        primera,
+        segunda,
+        { ...tercera, favorito: true },
+        cuarta,
+      ]),
+    );
   });
 });
