@@ -133,4 +133,15 @@ export class PrismaRutaRepository implements RutaRepository {
       trayecto: datos.trayecto,
     };
   }
+
+  async actualizarFavorito(
+    idUsuario: string,
+    id: string,
+    favorito: boolean,
+  ): Promise<void> {
+    await this.prisma.ruta.update({
+      where: { id, idUsuario },
+      data: { favorito },
+    });
+  }
 }
