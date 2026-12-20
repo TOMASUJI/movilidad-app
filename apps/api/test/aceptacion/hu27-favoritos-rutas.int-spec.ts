@@ -563,4 +563,37 @@ describe('HU27 · Favoritos de rutas', () => {
       favorito: false,
     });
   });
+
+  it('Adicional · sin sesión no permite marcar ni desmarcar favoritas', async () => {
+    // GIVEN: existen una ruta normal y una favorita
+    const { usuario, casa, trabajo } = await prepararUsuario();
+
+    const normal = await prepararRuta(usuario.id, casa, trabajo, 'RAPIDA');
+    const favorita = await prepararRuta(
+      usuario.id,
+      casa,
+      trabajo,
+      'CORTA',
+      true,
+    );
+
+    // WHEN + THEN: intenta marcar sin una sesión válida
+    await expect(
+      servicio.marcarFavorito('token-sin-sesion', normal.id),
+    ).rejects.toThrow(NotLoggedInUserException);
+
+    // WHEN + THEN: intenta desmarcar sin una sesión válida
+    await expect(
+      servicio.desmarcarFavorito('token-sin-sesion', favorita.id),
+    ).rejects.toThrow(NotLoggedInUserException);
+
+    // THEN: ambas rutas permanecen intactas
+    expect(
+      await bd.prisma.ruta.findUnique({ where: { id: normal.id } }),
+    ).toEqual(normal);
+
+    expect(
+      await bd.prisma.ruta.findUnique({ where: { id: favorita.id } }),
+    ).toEqual(favorita);
+  });
 });
