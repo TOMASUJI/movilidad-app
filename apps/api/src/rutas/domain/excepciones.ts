@@ -82,3 +82,9 @@ export class RouteNotSavedException extends Error {
     this.name = 'RouteNotSavedException';
   }
 }
+export class RouteAlreadyFavoriteException extends Error {
+  constructor() {
+    super('La ruta ya es favorita');
+    this.name = 'RouteAlreadyFavoriteException';
+  }
+}
