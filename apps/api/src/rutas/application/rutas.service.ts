@@ -21,6 +21,8 @@ import {
   NoSavedRoutesException,
   RouteNotFoundException,
   RouteNotSavedException,
+  RouteAlreadyFavoriteException,
+  RouteFavoriteLimitExceededException,
 } from '../domain/excepciones.js';
 
 export class RutasService {
@@ -163,7 +165,17 @@ export class RutasService {
     if (!ruta) {
       throw new RouteNotSavedException();
     }
+    if (ruta.favorito) {
+      throw new RouteAlreadyFavoriteException();
+    }
 
+    const rutasUsuario = await this.rutas.listarPorUsuario(usuario.id);
+    const totalFavoritas = rutasUsuario.filter((ruta) => ruta.favorito).length;
+
+    if (totalFavoritas >= 5) {
+      throw new RouteFavoriteLimitExceededException();
+    }
+    
     throw new Error('No implementado (HU27)');
   }
 
