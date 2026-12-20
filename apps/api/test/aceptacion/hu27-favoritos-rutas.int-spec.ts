@@ -35,6 +35,8 @@ import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memor
 import type { Lugar } from '../../src/lugares/domain/lugar.js';
 import type { TipoRuta } from '../../src/rutas/domain/ruta.js';
 
+import { RouteNotSavedException } from '../../src/rutas/domain/excepciones.js';
+
 describe('HU27 · Favoritos de rutas', () => {
   // ###### BLOQUE 2 ###### Preparación
   let bd: BaseDatosPruebas;
@@ -441,5 +443,29 @@ describe('HU27 · Favoritos de rutas', () => {
         where: { id: segundaManolo.id },
       }),
     ).toEqual(segundaManolo);
+  });
+
+  it('EI27.1 · una ruta no guardada no puede marcarse como favorita', async () => {
+    // GIVEN: usuario con sesión y una referencia de ruta que no se ha guardado
+    const { usuario, token } = await prepararUsuario();
+    const idRutaNoGuardada = randomUUID();
+
+    expect(
+      await bd.prisma.ruta.count({
+        where: { idUsuario: usuario.id },
+      }),
+    ).toBe(0);
+
+    // WHEN + THEN: intenta marcarla como favorita
+    await expect(
+      servicio.marcarFavorito(token, idRutaNoGuardada),
+    ).rejects.toThrow(RouteNotSavedException);
+
+    // THEN: no se crea ni se marca ninguna ruta
+    expect(
+      await bd.prisma.ruta.count({
+        where: { idUsuario: usuario.id },
+      }),
+    ).toBe(0);
   });
 });
