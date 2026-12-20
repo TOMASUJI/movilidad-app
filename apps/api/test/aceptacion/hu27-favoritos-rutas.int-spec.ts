@@ -233,4 +233,35 @@ describe('HU27 · Favoritos de rutas', () => {
       ]),
     );
   });
+
+  it('EV27.3 · conserva el orden original entre favoritas y entre no favoritas', async () => {
+    // GIVEN: cuatro rutas guardadas en este orden, ninguna favorita
+    const { usuario, token, casa, trabajo } = await prepararUsuario();
+
+    const primera = await prepararRuta(usuario.id, casa, trabajo, 'RAPIDA');
+    const segunda = await prepararRuta(usuario.id, casa, trabajo, 'CORTA');
+    const tercera = await prepararRuta(usuario.id, casa, trabajo, 'ECONOMICA');
+    const cuarta = await prepararRuta(usuario.id, casa, trabajo, 'ECOLOGICA');
+
+    // WHEN: marca primero la cuarta y después la segunda
+    await servicio.marcarFavorito(token, cuarta.id);
+    await servicio.marcarFavorito(token, segunda.id);
+
+    // THEN: las favoritas aparecen primero, según su orden original
+    const rutas = await servicio.listarRutasUsuario(token);
+
+    expect(rutas.map((ruta) => ruta.id)).toEqual([
+      segunda.id,
+      cuarta.id,
+      primera.id,
+      tercera.id,
+    ]);
+
+    expect(rutas.map((ruta) => ruta.favorito)).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
 });
