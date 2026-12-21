@@ -66,7 +66,7 @@ export class PrismaRutaRepository implements RutaRepository {
   async listarPorUsuario(idUsuario: string): Promise<Ruta[]> {
     const guardadas = await this.prisma.ruta.findMany({
       where: { idUsuario },
-      orderBy: { favorito: 'desc' },
+      orderBy: [{ favorito: 'desc' }, { orden: 'asc' }],
     });
 
     return guardadas.map((ruta): Ruta => {
@@ -132,5 +132,16 @@ export class PrismaRutaRepository implements RutaRepository {
       ...encontrada,
       trayecto: datos.trayecto,
     };
+  }
+
+  async actualizarFavorito(
+    idUsuario: string,
+    id: string,
+    favorito: boolean,
+  ): Promise<void> {
+    await this.prisma.ruta.update({
+      where: { id, idUsuario },
+      data: { favorito },
+    });
   }
 }
