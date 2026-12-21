@@ -1,0 +1,277 @@
+<nav class="pv" aria-label="Vista previa de estados del perfil">
+  @for (preview of previewStates; track preview.id) {
+    <button
+      type="button"
+      [class.pv-on]="activeState() === preview.id"
+      [attr.aria-pressed]="activeState() === preview.id"
+      (click)="changeState(preview.id)"
+    >
+      {{ preview.label }}
+    </button>
+  }
+</nav>
+
+<main class="page">
+  <header class="head">
+    @if (activeState() === 'edit-profile') {
+      <button class="back" type="button" aria-label="Volver al perfil" (click)="returnToProfile()">
+        ←
+      </button>
+    }
+    <div>
+      <p class="kick">A TU MANERA</p>
+      <h1>{{ activeState() === 'edit-profile' ? 'Editar perfil' : 'Tu perfil' }}</h1>
+    </div>
+    @if (activeState() !== 'edit-profile') {
+      <button
+        class="settings"
+        type="button"
+        aria-label="Abrir preferencias"
+        (click)="selectTab('preferences')"
+      >
+        <img ngSrc="/assets/trazo/profile-settings.svg" width="20" height="20" alt="" />
+      </button>
+    }
+  </header>
+
+  @if (activeState() !== 'edit-profile') {
+    <section class="user" aria-label="Información del usuario">
+      <span class="avatar">{{ userInitials() }}</span>
+      <div class="ucopy">
+        <strong>{{ user().name }}</strong>
+        <span>{{ user().email }}</span>
+        <small>{{ user().city }}</small>
+      </div>
+      <button class="iconbtn" type="button" aria-label="Editar perfil" (click)="openEditProfile()">
+        <img ngSrc="/assets/trazo/profile-edit.svg" width="17" height="17" alt="" />
+      </button>
+    </section>
+
+    <nav class="tabs" aria-label="Secciones del perfil">
+      <button
+        type="button"
+        [class.tab-on]="activeTab() === 'vehicles'"
+        [attr.aria-pressed]="activeTab() === 'vehicles'"
+        (click)="selectTab('vehicles')"
+      >
+        Mis vehículos
+      </button>
+      <button
+        type="button"
+        [class.tab-on]="activeTab() === 'preferences'"
+        [attr.aria-pressed]="activeTab() === 'preferences'"
+        (click)="selectTab('preferences')"
+      >
+        Preferencias
+      </button>
+    </nav>
+  }
+
+  @if (activeState() === 'preferences') {
+    <section class="content" aria-label="Preferencias de rutas">
+      <article class="card prefs">
+        <h2>Tus rutas</h2>
+        <label class="select">
+          <span>Transporte habitual</span>
+          <select [value]="activePreferences().usualTransport" (change)="setUsualTransport($event)">
+            @for (mode of transportModes; track mode.id) {
+              <option [value]="mode.id">{{ mode.label }}</option>
+            }
+          </select>
+        </label>
+        <button
+          class="switchrow"
+          type="button"
+          role="switch"
+          [attr.aria-checked]="activePreferences().prioritizeEco"
+          (click)="togglePreference('prioritizeEco')"
+        >
+          <span>Priorizar rutas eco</span>
+          <span class="switch" [class.switch-on]="activePreferences().prioritizeEco">
+            <span></span>
+          </span>
+        </button>
+        <button
+          class="switchrow"
+          type="button"
+          role="switch"
+          [attr.aria-checked]="activePreferences().avoidTolls"
+          (click)="togglePreference('avoidTolls')"
+        >
+          <span>Evitar peajes</span>
+          <span class="switch" [class.switch-on]="activePreferences().avoidTolls">
+            <span></span>
+          </span>
+        </button>
+      </article>
+
+      <article class="card prefdetail">
+        <h2>Vehículo habitual</h2>
+        @if (usualVehicle(); as vehicle) {
+          <div class="vsummary">
+            <img ngSrc="/assets/trazo/profile-car.svg" width="21" height="21" alt="" />
+            <span>{{ vehicle.name }}</span>
+          </div>
+        }
+      </article>
+
+      <article class="card prefdetail">
+        <h2>Cálculo de combustible</h2>
+        <p>Precio por litro: {{ fuelPriceLabel() }}</p>
+      </article>
+
+      <button class="button-primary" type="button" (click)="submitPreferences()">
+        Guardar preferencias
+      </button>
+    </section>
+  } @else if (activeState() === 'edit-profile') {
+    <section class="content edit" aria-label="Editar datos del perfil">
+      <label class="field">
+        <span>Nombre</span>
+        <span class="field-control">
+          <img ngSrc="/assets/trazo/profile-user.svg" width="21" height="21" alt="" />
+          <input
+            name="profileName"
+            type="text"
+            [ngModel]="profileForm().name"
+            (ngModelChange)="setProfileField('name', $event)"
+          />
+        </span>
+      </label>
+      <label class="field">
+        <span>Correo</span>
+        <span class="field-control">
+          <img ngSrc="/assets/trazo/profile-email.svg" width="18" height="18" alt="" />
+          <input
+            name="profileEmail"
+            type="email"
+            [ngModel]="profileForm().email"
+            (ngModelChange)="setProfileField('email', $event)"
+          />
+        </span>
+      </label>
+      <label class="field">
+        <span>Teléfono</span>
+        <span class="field-control">
+          <img ngSrc="/assets/trazo/profile-phone.svg" width="18" height="18" alt="" />
+          <input
+            name="profilePhone"
+            type="tel"
+            [ngModel]="profileForm().phone"
+            (ngModelChange)="setProfileField('phone', $event)"
+          />
+        </span>
+        <small>Introduce un teléfono válido con prefijo de país.</small>
+      </label>
+      <label class="field">
+        <span>Ciudad</span>
+        <span class="field-control">
+          <img ngSrc="/assets/trazo/explore-locate.svg" width="20" height="20" alt="" />
+          <input
+            name="profileCity"
+            type="text"
+            [ngModel]="profileForm().city"
+            (ngModelChange)="setProfileField('city', $event)"
+          />
+        </span>
+      </label>
+      <button class="button-primary" type="button" (click)="submitProfile()">
+        Guardar cambios
+      </button>
+      <div class="alert-banner" role="alert">
+        <img ngSrc="/assets/trazo/icon-error.svg" width="16" height="16" alt="" />
+        <span>Modificación no válida</span>
+      </div>
+    </section>
+  } @else {
+    <section class="content" aria-label="Mis vehículos">
+      @if (isVehicleListEmpty()) {
+        <article class="empty">
+          <img ngSrc="/assets/trazo/profile-car.svg" width="21" height="21" alt="" />
+          <strong>No hay vehículos registrados</strong>
+          <button class="button-primary" type="button" (click)="addVehicle.emit()">
+            <img ngSrc="/assets/trazo/profile-plus.svg" width="20" height="20" alt="" />
+            Añadir vehículo
+          </button>
+        </article>
+      } @else {
+        <p class="count">{{ vehicleCount() }} vehículos</p>
+        <div class="vlist">
+          @for (vehicle of vehicles(); track vehicle.id) {
+            <article class="card vehicle" [class.vehicle-primary]="vehicle.primary">
+              <div class="vhead">
+                <img ngSrc="/assets/trazo/profile-car.svg" width="21" height="21" alt="" />
+                <strong>{{ vehicle.name }}</strong>
+                <button
+                  class="iconbtn"
+                  type="button"
+                  [attr.aria-label]="'Editar ' + vehicle.name"
+                  (click)="editVehicleDetails(vehicle)"
+                >
+                  <img ngSrc="/assets/trazo/profile-edit.svg" width="17" height="17" alt="" />
+                </button>
+                @if (vehicle.primary) {
+                  <span class="primary">Principal</span>
+                } @else {
+                  <button
+                    class="iconbtn"
+                    type="button"
+                    [attr.aria-label]="'Más opciones de ' + vehicle.name"
+                    (click)="editVehicleDetails(vehicle)"
+                  >
+                    <img ngSrc="/assets/trazo/profile-more.svg" width="19" height="19" alt="" />
+                  </button>
+                }
+              </div>
+              <div class="specs">
+                <div>
+                  <small>Matrícula</small><span>{{ vehicle.plate }}</span>
+                </div>
+                <div>
+                  <small>Motor</small><span>{{ vehicle.engine }}</span>
+                </div>
+                <div>
+                  <small>L / 100 km</small><span>{{ vehicle.consumption }}</span>
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+        <button class="button-primary addvehicle" type="button" (click)="addVehicle.emit()">
+          <img ngSrc="/assets/trazo/profile-plus.svg" width="20" height="20" alt="" />
+          Añadir vehículo
+        </button>
+      }
+    </section>
+  }
+
+  @if (activeState() !== 'edit-profile' && activeState() !== 'preferences') {
+    <footer class="account">
+      <button type="button" (click)="requestLogout()">Cerrar sesión</button>
+      <button type="button" (click)="requestDeleteAccount()">Eliminar cuenta</button>
+    </footer>
+  }
+</main>
+
+@if (activeState() === 'delete-account-error' || activeState() === 'logout-error') {
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <article class="modalcard">
+      <img ngSrc="/assets/trazo/icon-error.svg" width="16" height="16" alt="" />
+      @if (activeState() === 'delete-account-error') {
+        <h2 id="modal-title">No puedes eliminar la cuenta</h2>
+        <strong>Cierre sesión antes de eliminar la cuenta</strong>
+        <p>
+          Para proteger tus datos, cierra la sesión antes de solicitar la eliminación de tu cuenta.
+        </p>
+        <button class="button-primary" type="button" (click)="closeDialog()">
+          Volver al perfil
+        </button>
+      } @else {
+        <h2 id="modal-title">No puedes cerrar sesión</h2>
+        <strong>No es posible cerrar sesión con procesos en ejecución</strong>
+        <p>Finaliza los procesos en ejecución antes de volver a intentarlo.</p>
+        <button class="button-primary" type="button" (click)="closeDialog()">Entendido</button>
+      }
+    </article>
+  </section>
+}

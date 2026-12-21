@@ -1,0 +1,290 @@
+<nav class="saved-preview" aria-label="Vista previa de estados guardados">
+  <span>Vista previa</span>
+  @for (preview of previewStates; track preview.id) {
+    <button
+      type="button"
+      [class.saved-preview__button--active]="activeState() === preview.id"
+      [attr.aria-pressed]="activeState() === preview.id"
+      (click)="changeState(preview.id)"
+    >
+      {{ preview.label }}
+    </button>
+  }
+</nav>
+
+<main class="saved-page">
+  <header class="saved-header">
+    <div>
+      <p class="saved-header__kicker">TUS RINCONES FAVORITOS</p>
+      <h1>Elementos guardados</h1>
+    </div>
+    <button
+      class="saved-header__add"
+      type="button"
+      aria-label="Añadir lugar"
+      (click)="addPlace.emit()"
+    >
+      <img ngSrc="/assets/trazo/saved-plus.svg" width="20" height="20" alt="" />
+    </button>
+  </header>
+
+  <nav class="saved-filters" aria-label="Filtrar elementos guardados">
+    @for (filter of filters; track filter.id) {
+      <button
+        class="saved-filter"
+        [class.saved-filter--active]="activeFilter() === filter.id"
+        type="button"
+        [attr.aria-pressed]="activeFilter() === filter.id"
+        (click)="activeFilter.set(filter.id)"
+      >
+        {{ filter.label }} · {{ countFor(filter.id) }}
+      </button>
+    }
+  </nav>
+
+  @if (activeState() === 'empty') {
+    <section class="saved-empty" aria-labelledby="saved-empty-title">
+      <img
+        class="saved-empty__illustration"
+        ngSrc="/assets/trazo/saved-empty-illustration.png"
+        width="220"
+        height="150"
+        alt=""
+      />
+      <h2 id="saved-empty-title">No tienes lugares guardados</h2>
+      <p>
+        Tus rincones favoritos, siempre a mano. Añade un lugar desde el mapa para
+        verlo aquí.
+      </p>
+      <button
+        class="button-primary"
+        type="button"
+        (click)="exploreMap.emit()"
+      >
+        <img ngSrc="/assets/trazo/nav-explorar.svg" width="21" height="21" alt="" />
+        Explorar el mapa
+      </button>
+    </section>
+  } @else if (activeState() === 'in-use-error') {
+    <section class="saved-special" aria-label="Lugar guardado en uso">
+      <div class="saved-section__heading">
+        <h2>Tus lugares</h2>
+        <span>1 favorito</span>
+      </div>
+      <article class="saved-place saved-place--special">
+        <button
+          class="saved-place__main"
+          type="button"
+          (click)="selectPlace.emit(exampleHome())"
+        >
+          <span class="saved-place__illustration">
+            <img
+              class="saved-place__pin"
+              ngSrc="/assets/trazo/saved-pin.svg"
+              width="32"
+              height="39"
+              alt=""
+            />
+            <img
+              class="saved-place__symbol"
+              ngSrc="/assets/trazo/saved-home.svg"
+              width="14"
+              height="14"
+              alt=""
+            />
+          </span>
+          <span class="saved-place__copy">
+            <strong>Casa</strong>
+            <span>En uso · Ruta a Trabajo</span>
+          </span>
+        </button>
+        <button
+          class="saved-place__delete"
+          type="button"
+          aria-label="Borrar Casa"
+          (click)="deletePlace.emit(exampleHome())"
+        >
+          <img
+            ngSrc="/assets/trazo/saved-trash.svg"
+            width="18"
+            height="18"
+            alt=""
+          />
+          <span>Borrar</span>
+        </button>
+      </article>
+    </section>
+    <div class="alert-banner saved-feedback" role="alert">
+      <img ngSrc="/assets/trazo/icon-error.svg" width="16" height="16" alt="" />
+      <span>No se puede eliminar un lugar en uso actualmente</span>
+    </div>
+  } @else if (activeState() === 'alias-success') {
+    <section class="saved-special" aria-label="Alias actualizado">
+      <div class="saved-section__heading">
+        <h2>Tus lugares</h2>
+        <span>1 favorito</span>
+      </div>
+      <article class="saved-place saved-place--alias">
+        <button
+          class="saved-place__main"
+          type="button"
+          (click)="selectPlace.emit(exampleHome())"
+        >
+          <span class="saved-place__illustration">
+            <img
+              class="saved-place__pin"
+              ngSrc="/assets/trazo/saved-pin.svg"
+              width="32"
+              height="39"
+              alt=""
+            />
+            <img
+              class="saved-place__symbol"
+              ngSrc="/assets/trazo/saved-home.svg"
+              width="14"
+              height="14"
+              alt=""
+            />
+          </span>
+          <span class="saved-place__copy">
+            <strong>Casa [C/ de Teruel, 15]</strong>
+            <span>Alias actualizado</span>
+          </span>
+        </button>
+        <span class="saved-place__check" aria-label="Alias asignado">
+          <span aria-hidden="true">✓</span>
+        </span>
+      </article>
+    </section>
+    <div class="alert-banner saved-feedback saved-feedback--success" role="status">
+      <span class="saved-feedback__check" aria-hidden="true">✓</span>
+      <span>Alias asignado con éxito</span>
+    </div>
+  } @else {
+    <div class="saved-content">
+      @if (visiblePlaces().length > 0) {
+        <section class="saved-section" aria-labelledby="saved-places-title">
+          <div class="saved-section__heading">
+            <h2 id="saved-places-title">Tus lugares</h2>
+            <span>{{ visiblePlaces().length }} favoritos</span>
+          </div>
+          <div class="saved-list">
+            @for (place of visiblePlaces(); track place.id) {
+              <article class="saved-place">
+                <button
+                  class="saved-place__main"
+                  type="button"
+                  [attr.aria-label]="'Seleccionar ' + place.name"
+                  (click)="selectPlace.emit(place)"
+                >
+                  <span class="saved-place__illustration">
+                    <img
+                      class="saved-place__pin"
+                      ngSrc="/assets/trazo/saved-pin.svg"
+                      width="32"
+                      height="39"
+                      alt=""
+                    />
+                    <img
+                      class="saved-place__symbol"
+                      [ngSrc]="placeIcons[place.kind]"
+                      width="14"
+                      height="14"
+                      alt=""
+                    />
+                  </span>
+                  <span class="saved-place__copy">
+                    <strong>{{ place.name }}</strong>
+                    <span>{{ place.address }}</span>
+                  </span>
+                  <img
+                    class="saved-place__chevron"
+                    ngSrc="/assets/trazo/saved-chevron-right.svg"
+                    width="16"
+                    height="16"
+                    alt=""
+                  />
+                </button>
+                <button
+                  class="saved-place__delete"
+                  type="button"
+                  [attr.aria-label]="'Borrar ' + place.name"
+                  (click)="deletePlace.emit(place)"
+                >
+                  <img
+                    ngSrc="/assets/trazo/saved-trash.svg"
+                    width="18"
+                    height="18"
+                    alt=""
+                  />
+                  <span>Borrar</span>
+                </button>
+              </article>
+            }
+          </div>
+        </section>
+      }
+
+      @if (visibleRoutes().length > 0) {
+        <section class="saved-section" aria-labelledby="saved-routes-title">
+          <div class="saved-section__heading">
+            <h2 id="saved-routes-title">Tus rutas habituales</h2>
+            <span>{{ visibleRoutes().length }} rutas</span>
+          </div>
+          <div class="saved-list">
+            @for (route of visibleRoutes(); track route.id) {
+              <article class="saved-route">
+                <button
+                  class="saved-route__main"
+                  type="button"
+                  [attr.aria-label]="
+                    'Seleccionar ruta ' + route.origin + ' a ' + route.destination
+                  "
+                  (click)="selectRoute.emit(route)"
+                >
+                  <span class="saved-route__mode">
+                    <img
+                      [ngSrc]="routeIcons[route.mode]"
+                      width="25"
+                      height="25"
+                      alt=""
+                    />
+                  </span>
+                  <span class="saved-route__details">
+                    <strong>{{ route.origin }} → {{ route.destination }}</strong>
+                    <span class="saved-route__metadata">
+                      @if (route.eco) {
+                        <span class="saved-route__eco">Eco</span>
+                      }
+                      <span>{{ route.duration }} · {{ route.distance }}</span>
+                    </span>
+                  </span>
+                </button>
+                <button
+                  class="saved-route__delete"
+                  type="button"
+                  [attr.aria-label]="
+                    'Borrar ruta ' + route.origin + ' a ' + route.destination
+                  "
+                  (click)="deleteRoute.emit(route)"
+                >
+                  <img
+                    ngSrc="/assets/trazo/saved-trash-small.svg"
+                    width="17"
+                    height="17"
+                    alt=""
+                  />
+                </button>
+              </article>
+            }
+          </div>
+        </section>
+      }
+
+      <p class="saved-hint">
+        <span aria-hidden="true">↔</span>
+        Desliza a la izquierda para borrar.
+      </p>
+    </div>
+  }
+</main>

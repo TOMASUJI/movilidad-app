@@ -1,1 +1,116 @@
-/* You can add global styles to this file, and also import other style files */
+@import 'leaflet/dist/leaflet.css';
+
+:root {
+  color-scheme: light;
+  font-family: var(--font-family-base);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --color-canvas: #f5f1e8;
+  --color-accent: #d46960;
+  --color-text: #2b1e2a;
+  --color-text-login: #302a3e;
+  --color-text-muted: #77717e;
+  --color-input: #e9e2ec;
+  --color-input-border: #dfd8d1;
+  --color-input-text: #5f596b;
+  --color-error: #9d403d;
+  --color-white-warm: #fbf7ef;
+  --color-eco-soft: #c7d8aa;
+  --color-eco-text: #4e6343;
+  --color-alert-soft: #f7e9e6;
+
+  --font-family-base: Inter, Arial, sans-serif;
+  --font-size-caption: 0.625rem;
+  --font-size-label: 0.75rem;
+  --font-size-body: 0.875rem;
+  --font-size-title: 1.875rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-7: 1.75rem;
+  --space-field-gap: 0.4375rem;
+  --space-control-gap: 0.75rem;
+
+  --radius-field: 0.75rem;
+  --radius-button: 1.25rem;
+  --radius-card: 2.125rem;
+  --radius-pill: 999px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  min-width: 320px;
+  height: 100%;
+  min-height: 100%;
+  margin: 0;
+  background: var(--color-canvas);
+}
+
+body {
+  min-height: 100dvh;
+}
+
+app-root {
+  display: block;
+  min-height: 100dvh;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-accent) 70%, white);
+  outline-offset: 3px;
+}
+
+.button-primary {
+  display: flex;
+  min-height: 3.375rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--color-accent);
+  color: var(--color-white-warm);
+  cursor: pointer;
+  font-size: var(--font-size-body);
+  font-weight: 600;
+}
+
+.alert-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--color-error) 18%, white);
+  border-radius: var(--radius-field);
+  background: var(--color-alert-soft);
+  color: var(--color-error);
+  font-size: var(--font-size-label);
+  line-height: 1.4;
+}
+
+.bottom-card {
+  border: 1px solid rgb(223 216 209 / 85%);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--color-white-warm);
+  box-shadow: 0 -4px 18px rgb(43 30 42 / 10%);
+}

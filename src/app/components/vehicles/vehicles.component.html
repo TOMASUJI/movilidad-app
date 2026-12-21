@@ -1,0 +1,219 @@
+<nav class="vehicles-preview" aria-label="Vista previa de estados del vehículo">
+  @for (preview of previewStates; track preview.id) {
+    <button
+      type="button"
+      [class.vehicles-preview__button--active]="activeState() === preview.id"
+      [attr.aria-pressed]="activeState() === preview.id"
+      (click)="changeState(preview.id)"
+    >
+      {{ preview.label }}
+    </button>
+  }
+</nav>
+
+@if (activeState() === 'delete-active-error') {
+  <main class="vehicles-background" aria-label="Vehículo en ruta activa">
+    <p class="vehicles-kicker">TUS VEHÍCULOS</p>
+    <h1>Mis vehículos</h1>
+    <p class="vehicles-background__subtitle">Gestiona tus coches · 2 vehículos</p>
+    <article class="vehicles-summary vehicles-summary--active">
+      <div class="vehicles-summary__heading">
+        <img ngSrc="/assets/trazo/profile-car.svg" width="21" height="21" alt="" />
+        <strong>{{ selectedVehicle().brand }} {{ selectedVehicle().model }}</strong>
+        <span class="vehicles-primary">Principal</span>
+      </div>
+      <p>En uso · {{ selectedVehicle().activeRouteName }}</p>
+      <button type="button" class="vehicles-delete-link" (click)="requestDelete()">
+        Eliminar vehículo
+      </button>
+    </article>
+  </main>
+} @else {
+  <main class="vehicles-page">
+    <header class="vehicles-header">
+      <button
+        class="vehicles-back"
+        type="button"
+        aria-label="Volver a Mis vehículos"
+        (click)="back.emit()"
+      >
+        ←
+      </button>
+      <div>
+        <p class="vehicles-kicker">TUS VEHÍCULOS</p>
+        <h1>{{ isEditing() ? 'Editar vehículo' : 'Añadir vehículo' }}</h1>
+      </div>
+    </header>
+
+    @if (!isEditing()) {
+      <p class="vehicles-description">
+        Guarda tu coche para calcular el consumo y el coste de tus rutas.
+      </p>
+      <section class="vehicles-form" aria-label="Datos del vehículo">
+        <div class="vehicles-field-grid">
+          <label class="vehicles-field">
+            <span>Marca</span>
+            <select [value]="vehicleForm().brand" (change)="setSelectField('brand', $event)">
+              @for (brand of brandOptions; track brand) {
+                <option [value]="brand">{{ brand }}</option>
+              }
+            </select>
+          </label>
+          <label class="vehicles-field">
+            <span>Modelo</span>
+            <select [value]="vehicleForm().model" (change)="setSelectField('model', $event)">
+              @for (model of modelOptions; track model) {
+                <option [value]="model">{{ model }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <label class="vehicles-field">
+          <span>Matrícula</span>
+          <input
+            class="vehicles-control vehicles-control--invalid"
+            name="vehiclePlate"
+            type="text"
+            [value]="vehicleForm().plate"
+            (input)="setInputField('plate', $event)"
+            aria-invalid="true"
+            aria-describedby="vehicle-plate-error"
+          />
+          <small id="vehicle-plate-error" class="vehicles-field__error">
+            Este vehículo ya está registrado
+          </small>
+        </label>
+        <div class="vehicles-field-grid">
+          <label class="vehicles-field">
+            <span>Motor</span>
+            <select [value]="vehicleForm().engine" (change)="setSelectField('engine', $event)">
+              @for (engine of engineOptions; track engine) {
+                <option [value]="engine">{{ engine }}</option>
+              }
+            </select>
+          </label>
+          <label class="vehicles-field">
+            <span>Combustible</span>
+            <select [value]="vehicleForm().fuelType" (change)="setSelectField('fuelType', $event)">
+              @for (fuel of fuelOptions; track fuel) {
+                <option [value]="fuel">{{ fuel }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <label class="vehicles-field">
+          <span>Consumo medio</span>
+          <span class="vehicles-consumption">
+            <input
+              name="vehicleConsumption"
+              type="text"
+              [value]="vehicleForm().avgConsumption"
+              (input)="setInputField('avgConsumption', $event)"
+            />
+            <span>L / 100 km</span>
+          </span>
+        </label>
+        <button class="button-primary" type="button" (click)="submitVehicle()">
+          Añadir vehículo
+        </button>
+        <button class="vehicles-back-link" type="button" (click)="back.emit()">
+          Volver a Mis vehículos
+        </button>
+      </section>
+    } @else {
+      <section class="vehicles-form" aria-label="Editar datos del vehículo">
+        <article class="vehicles-summary">
+          <div class="vehicles-summary__heading">
+            <img ngSrc="/assets/trazo/profile-car.svg" width="21" height="21" alt="" />
+            <strong>{{ selectedVehicle().brand }} {{ selectedVehicle().model }}</strong>
+            @if (selectedVehicle().isPrimary) {
+              <span class="vehicles-primary">Principal</span>
+            }
+          </div>
+          <div class="vehicles-specs">
+            <div>
+              <small>Matrícula</small><span>{{ selectedVehicle().plate }}</span>
+            </div>
+            <div>
+              <small>Motor</small><span>{{ selectedVehicle().engine }}</span>
+            </div>
+            <div>
+              <small>L / 100 km</small><span>{{ selectedVehicle().avgConsumption }}</span>
+            </div>
+          </div>
+        </article>
+        <label class="vehicles-field">
+          <span>Matrícula</span>
+          <input
+            class="vehicles-control vehicles-control--invalid"
+            name="vehiclePlate"
+            type="text"
+            [value]="vehicleForm().plate"
+            (input)="setInputField('plate', $event)"
+            aria-invalid="true"
+            aria-describedby="vehicle-plate-error"
+          />
+          <small id="vehicle-plate-error" class="vehicles-field__error">
+            No se permite cambiar la matrícula
+          </small>
+        </label>
+        <label class="vehicles-field">
+          <span>Motor</span>
+          <select [value]="vehicleForm().engine" (change)="setSelectField('engine', $event)">
+            @for (engine of engineOptions; track engine) {
+              <option [value]="engine">{{ engine }}</option>
+            }
+          </select>
+        </label>
+        <label class="vehicles-field">
+          <span>Consumo medio</span>
+          <span class="vehicles-consumption">
+            <input
+              name="vehicleConsumption"
+              type="text"
+              [value]="vehicleForm().avgConsumption"
+              (input)="setInputField('avgConsumption', $event)"
+            />
+            <span>L / 100 km</span>
+          </span>
+        </label>
+        <button class="vehicles-delete-link" type="button" (click)="requestDelete()">
+          Eliminar vehículo
+        </button>
+        <button class="button-primary" type="button" (click)="submitVehicle()">
+          Guardar cambios
+        </button>
+        <div class="alert-banner" role="alert">
+          <img ngSrc="/assets/trazo/icon-error.svg" width="16" height="16" alt="" />
+          <span>No se permite cambiar la matrícula</span>
+        </div>
+      </section>
+    }
+  </main>
+}
+
+@if (activeState() === 'delete-active-error') {
+  <section
+    class="vehicles-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="vehicles-modal-title"
+  >
+    <article class="vehicles-modal__card">
+      <img ngSrc="/assets/trazo/icon-error.svg" width="16" height="16" alt="" />
+      <h2 id="vehicles-modal-title">No se puede eliminar</h2>
+      <p>El vehículo está en uso en una ruta activa y no se puede eliminar</p>
+      <div class="vehicles-modal__summary">
+        <strong
+          >{{ selectedVehicle().brand }} {{ selectedVehicle().model }} ·
+          {{ selectedVehicle().plate }}</strong
+        >
+        <span>{{ selectedVehicle().activeRouteName }} · Ruta activa</span>
+      </div>
+      <button class="button-primary" type="button" (click)="closeDeleteError()">Entendido</button>
+      <button class="vehicles-modal__route" type="button" (click)="viewActiveRoute.emit()">
+        Ver ruta activa
+      </button>
+    </article>
+  </section>
+}
