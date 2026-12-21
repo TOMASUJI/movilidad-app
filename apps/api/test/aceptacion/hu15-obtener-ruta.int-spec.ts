@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { prepararBaseDatosPruebas, type BaseDatosPruebas } from '../support/base-datos-pruebas.js';
 import { crearLugar, crearSesion, crearUsuario, vaciarBaseDatos } from '../support/datos-pruebas.js';
+import { preciosCombustibleNoUsados, preciosElectricidadNoUsados } from '../support/precios-no-usados.js';
 import { RutasService } from '../../src/rutas/application/rutas.service.js';
 import { PrismaRutaRepository } from '../../src/rutas/infrastructure/prisma-ruta.repository.js';
 import { OrsCalculadorRutas } from '../../src/rutas/infrastructure/ors-calculador-rutas.js';
@@ -48,7 +49,7 @@ describe('HU15 · Obtener una ruta entre dos lugares de interés', () => {
         apiKey: process.env['ORS_API_KEY'] ?? '',
         baseUrl: process.env['ORS_BASE_URL'] ?? 'https://api.openrouteservice.org',
       }),
-      new FabricaEstrategiaCoste(),
+      new FabricaEstrategiaCoste(preciosCombustibleNoUsados, preciosElectricidadNoUsados),
       new PrismaVehiculoRepository(bd.prisma),
       new PrismaLugarRepository(bd.prisma),
       geocodificadorQueNoSeUsa,

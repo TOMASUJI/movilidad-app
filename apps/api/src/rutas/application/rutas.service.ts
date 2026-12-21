@@ -6,9 +6,9 @@ import type { Coste } from '../domain/coste.js';
 import type {
   DatosRuta,
   PuntoRuta,
-  SolicitudCosteRuta,
   Ruta,
   RutaCalculada,
+  SolicitudCosteRuta,
   SolicitudRuta,
 } from '../domain/ruta.js';
 import type { VehiculoRepository } from '../../vehiculos/application/ports/vehiculo.repository.js';
@@ -16,6 +16,7 @@ import type { LugarRepository } from '../../lugares/application/ports/lugar.repo
 import type { Geocodificador } from '../../lugares/application/ports/geocodificador.js';
 import type { Coordenadas } from '../../lugares/domain/lugar.js';
 import {
+  NoVehicleSelectedException,
   InvalidDestinationException,
   RouteAlreadySavedException,
   RouteNotAvailableException,
@@ -108,8 +109,19 @@ export class RutasService {
   }
 
   // HU16 · Coste en euros.
-  async calcularCoste(token: string, datosRutaCalculada: SolicitudRuta): Promise<Coste> {
-    throw new Error('No implementado (HU16)');
+  async calcularCoste( token: string, solicitud: SolicitudCosteRuta, idVehiculo: string | null,): Promise<Coste> {
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    if (solicitud.modo !== 'COCHE' || idVehiculo === null) {
+      throw new NoVehicleSelectedException();
+    }
+
+    const vehiculo = await this.vehiculos.buscarPorId(idVehiculo);
+    if (vehiculo === null || vehiculo.idUsuario !== usuario.id) {
+      throw new NoVehicleSelectedException();
+    }
+
+    const estrategia = this.fabricaEstrategiaCoste.crear('COCHE', vehiculo);
+    return estrategia.calcular(solicitud);
   }
 
   // HU17 · Calorías (a pie y bici).

@@ -30,6 +30,7 @@ import { NoCaloriesAvailableException, RouteNotFoundException, RouteUnavailableE
 import { SolicitudCosteRuta } from '../../src/rutas/domain/ruta.js';
 import { CalculadorRutas } from '../../src/rutas/application/ports/calculadora-rutas.js';
 import { NotLoggedInUserException } from '../../src/usuarios/domain/excepciones.js';
+import { preciosCombustibleNoUsados, preciosElectricidadNoUsados } from '../support/precios-no-usados.js';
 
 describe('HU17 · Coste en calorias', () => {
   // ###### BLOQUE 2 ###### Preparación
@@ -60,7 +61,7 @@ describe('HU17 · Coste en calorias', () => {
       new PrismaRutaRepository(bd.prisma),
       sesion,
       calculadorDePrueba,
-      new FabricaEstrategiaCoste(),
+      new FabricaEstrategiaCoste(preciosCombustibleNoUsados, preciosElectricidadNoUsados),
       new PrismaVehiculoRepository(bd.prisma),
       new PrismaLugarRepository(bd.prisma),
       geocodificadorNoUsado,
