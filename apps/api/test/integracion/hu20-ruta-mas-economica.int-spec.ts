@@ -33,6 +33,7 @@ import type { Geocodificador } from '../../src/lugares/application/ports/geocodi
 import type { Coordenadas, DatosLugar } from '../../src/lugares/domain/lugar.js';
 import type { Vehiculo } from '../../src/vehiculos/domain/vehiculo.js';
 import type { Coste } from '../../src/rutas/domain/coste.js';
+import { preciosCombustibleNoUsados, preciosElectricidadNoUsados } from '../support/precios-no-usados.js';
 import type {
   DatosRuta,
   LineaRuta,
@@ -98,7 +99,7 @@ class EstrategiaCostePruebas implements EstrategiaCoste {
         valor: Number((kwh * (precioMWh / 1000)).toFixed(2)),
         unidad: 'EUR',
         tipo: 'ELECTRICIDAD',
-        precioMWh,
+        precioKwh: precioMWh / 1000,
       };
     }
 
@@ -131,6 +132,14 @@ class RutaRepositoryPruebas implements RutaRepository {
     return [];
   }
   async eliminarRuta(_idUsuario: string, _id: string): Promise<void> {}
+
+  async buscarDuplicada(): Promise<Ruta | null> {
+    throw new Error('No usado en HU20');
+  }
+  async actualizarFavorito(): Promise<void> {
+    throw new Error('No usado en HU20');
+  }
+
 }
 
 class GeocodificadorPruebas implements Geocodificador {
@@ -166,7 +175,7 @@ describe('HU20 · Calcular la ruta más económica', () => {
       new RutaRepositoryPruebas(),
       sesion,
       calculadorRutas,
-      new FabricaEstrategiaCostePruebas(),
+      new FabricaEstrategiaCostePruebas(preciosCombustibleNoUsados, preciosElectricidadNoUsados),
       new PrismaVehiculoRepository(bd.prisma),
       new PrismaLugarRepository(bd.prisma),
       new GeocodificadorPruebas(),
