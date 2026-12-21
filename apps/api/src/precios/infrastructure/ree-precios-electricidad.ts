@@ -18,7 +18,12 @@ export class ReePreciosElectricidad implements PreciosElectricidad {  // impleme
     const url =
       `${this.config.baseUrl}/es/datos/mercados/precios-mercados-tiempo-real` +
       `?start_date=${fecha}T00:00&end_date=${fecha}T23:59&time_trunc=hour`;
-    const respuesta = await fetch(url, { headers: { Accept: 'application/json' } });
+        let respuesta: Response;
+    try {
+      respuesta = await fetch(url, { headers: { Accept: 'application/json' } });
+    } catch {
+      throw new APIConnectionException();
+    }
     if (!respuesta.ok) throw new APIConnectionException();
 
     // Paso 2: quedarnos con los precios del grupo PVPC (saltándonos el spot)

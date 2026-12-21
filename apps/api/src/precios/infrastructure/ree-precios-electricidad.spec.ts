@@ -64,4 +64,10 @@ describe('ReePreciosElectricidad', () => {
 
     await expect(ree.precioMedio('2026-10-16')).rejects.toThrow(APIConnectionException);
   });
+
+    it('lanza APIConnectionException si no hay conexión con REE', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')));
+
+    await expect(ree.precioMedio('2026-10-16')).rejects.toThrow(APIConnectionException);
+  });
 });
