@@ -12,6 +12,11 @@ export interface RutaRepository {
 
   // Eliminar la ruta que seleccione el usuario
   eliminarRuta(idUsuario: string, id: string): Promise<void>;
+
+  // Buscar si ya existe una ruta guardada con los mismos datos
+  buscarDuplicada(idUsuario: string, datos: DatosRuta): Promise<Ruta | null>;
+
+  actualizarFavorito(idUsuario: string, id: string, favorito: boolean,): Promise<void>;
 }
 
 export const RUTA_REPOSITORY = Symbol('RUTA_REPOSITORY');

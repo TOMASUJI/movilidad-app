@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { prepararBaseDatosPruebas, type BaseDatosPruebas } from '../support/base-datos-pruebas.js';
 import { crearLugar, crearSesion, crearUsuario, vaciarBaseDatos } from '../support/datos-pruebas.js';
+import { preciosCombustibleNoUsados, preciosElectricidadNoUsados } from '../support/precios-no-usados.js';
 import { RutasService } from '../../src/rutas/application/rutas.service.js';
 import { PrismaRutaRepository } from '../../src/rutas/infrastructure/prisma-ruta.repository.js';
 import { OrsCalculadorRutas } from '../../src/rutas/infrastructure/ors-calculador-rutas.js';
@@ -50,7 +51,7 @@ describe('HU19 · Ruta más corta entre dos puntos', () => {
       new PrismaRutaRepository(bd.prisma),
       sesion,
       ors,
-      new FabricaEstrategiaCoste(),
+      new FabricaEstrategiaCoste(preciosCombustibleNoUsados, preciosElectricidadNoUsados),
       new PrismaVehiculoRepository(bd.prisma),
       new PrismaLugarRepository(bd.prisma),
       geocodificadorQueNoSeUsa,
