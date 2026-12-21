@@ -27,6 +27,7 @@ import type {
   RutaCalculada,
   RutaCandidata,
 } from '../../src/rutas/domain/ruta.js';
+import { preciosCombustibleNoUsados, preciosElectricidadNoUsados } from '../support/precios-no-usados.js';
 
 const trayectoBase: LineaRuta = {
   type: 'LineString',
@@ -80,6 +81,12 @@ class RutaRepositoryPruebas implements RutaRepository {
     return [];
   }
   async eliminarRuta(_idUsuario: string, _id: string): Promise<void> {}
+  async buscarDuplicada(): Promise<Ruta | null> {
+    throw new Error('No usado en HU21');
+  }
+  async actualizarFavorito(): Promise<void> {
+    throw new Error('No usado en HU21');
+  }
 }
 
 class GeocodificadorPruebas implements Geocodificador {
@@ -115,7 +122,7 @@ describe('HU21 · Calcular la ruta más ecológica', () => {
       new RutaRepositoryPruebas(),
       sesion,
       calculadorRutas,
-      new FabricaEstrategiaCoste(),
+      new FabricaEstrategiaCoste(preciosCombustibleNoUsados, preciosElectricidadNoUsados),
       new PrismaVehiculoRepository(bd.prisma),
       new PrismaLugarRepository(bd.prisma),
       new GeocodificadorPruebas(),
