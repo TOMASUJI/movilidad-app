@@ -162,7 +162,56 @@ export class RutasService {
   }
 
   async eliminarRuta(token: string, idRuta: string): Promise<void> {
-    throw new Error('No implementado (HU24)');
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const ruta = await this.rutas.buscarPorId(usuario.id, idRuta);
+
+    if (!ruta) {
+      throw new RouteNotFoundException();
+    }
+
+    await this.rutas.eliminarRuta(usuario.id, idRuta);
+  }
+
+   async marcarFavorito(token: string, idRuta: string): Promise<Ruta> {
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const ruta = await this.rutas.buscarPorId(usuario.id, idRuta);
+
+    if (!ruta) {
+      throw new RouteNotSavedException();
+    }
+    if (ruta.favorito) {
+      throw new RouteAlreadyFavoriteException();
+    }
+
+    const rutasUsuario = await this.rutas.listarPorUsuario(usuario.id);
+    const totalFavoritas = rutasUsuario.filter((ruta) => ruta.favorito).length;
+
+    if (totalFavoritas >= 5) {
+      throw new RouteFavoriteLimitExceededException();
+    }
+
+    await this.rutas.actualizarFavorito(usuario.id, ruta.id, true);
+
+    return {
+      ...ruta,
+      favorito: true,
+    };
+  }
+
+  async desmarcarFavorito(token: string, idRuta: string): Promise<Ruta> {
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const ruta = await this.rutas.buscarPorId(usuario.id, idRuta);
+
+    if (!ruta) {
+      throw new RouteNotSavedException();
+    }
+
+    await this.rutas.actualizarFavorito(usuario.id, ruta.id, false);
+
+    return {
+      ...ruta,
+      favorito: false,
+    };
   }
 
   // HU20 · Ruta más económica entre dos puntos (consumo + peajes).
