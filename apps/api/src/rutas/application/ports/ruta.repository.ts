@@ -15,6 +15,8 @@ export interface RutaRepository {
 
   // Buscar si ya existe una ruta guardada con los mismos datos
   buscarDuplicada(idUsuario: string, datos: DatosRuta): Promise<Ruta | null>;
+
+  actualizarFavorito(idUsuario: string, id: string, favorito: boolean,): Promise<void>;
 }
 
 export const RUTA_REPOSITORY = Symbol('RUTA_REPOSITORY');

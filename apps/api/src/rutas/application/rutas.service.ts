@@ -23,6 +23,9 @@ import {
   NoCaloriesAvailableException,
   RouteUnavailableException,
   RouteNotFoundException,
+  RouteNotSavedException,
+  RouteAlreadyFavoriteException,
+  RouteFavoriteLimitExceededException,
 } from '../domain/excepciones.js';
 
 
@@ -155,5 +158,48 @@ export class RutasService {
     }
 
     await this.rutas.eliminarRuta(usuario.id, idRuta);
+  }
+
+  // HU27: marca una ruta guardada del usuario como favorita
+  async marcarFavorito(token: string, idRuta: string): Promise<Ruta> {
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const ruta = await this.rutas.buscarPorId(usuario.id, idRuta);
+
+    if (!ruta) {
+      throw new RouteNotSavedException();
+    }
+    if (ruta.favorito) {
+      throw new RouteAlreadyFavoriteException();
+    }
+
+    const rutasUsuario = await this.rutas.listarPorUsuario(usuario.id);
+    const totalFavoritas = rutasUsuario.filter((ruta) => ruta.favorito).length;
+
+    if (totalFavoritas >= 5) {
+      throw new RouteFavoriteLimitExceededException();
+    }
+
+    await this.rutas.actualizarFavorito(usuario.id, ruta.id, true);
+
+    return {
+      ...ruta,
+      favorito: true,
+    };
+  }
+
+  async desmarcarFavorito(token: string, idRuta: string): Promise<Ruta> {
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const ruta = await this.rutas.buscarPorId(usuario.id, idRuta);
+
+    if (!ruta) {
+      throw new RouteNotSavedException();
+    }
+
+    await this.rutas.actualizarFavorito(usuario.id, ruta.id, false);
+
+    return {
+      ...ruta,
+      favorito: false,
+    };
   }
 }
