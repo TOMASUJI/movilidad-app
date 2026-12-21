@@ -5,14 +5,14 @@ export type TipoCombustible = 'gasolina95' | 'gasoleoA';      // Nuestros nombre
 
 export interface PrecioMedio {                                // Además del precio guarda de cuantas gasolineras sale la media y la fecha de los datos
   combustible: TipoCombustible;
-  idProvincia: string;
+  idProvincia: string | null;   // null = mitjana de tota Espanya
   eurosPorLitro: number;
   gasolineras: number;
   fecha: string;
 }
 
 export interface PreciosCombustible {                         // Puerto con un solo método
-  precioMedio(combustible: TipoCombustible, idProvincia: string): Promise<PrecioMedio>;
+  precioMedio(combustible: TipoCombustible, idProvincia?: string): Promise<PrecioMedio>;
 }
 
 export const PRECIOS_COMBUSTIBLE = Symbol('PRECIOS_COMBUSTIBLE');       // La llave para Nest

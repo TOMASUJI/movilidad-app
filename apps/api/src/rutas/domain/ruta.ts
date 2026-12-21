@@ -19,6 +19,7 @@ export interface Ruta {
   coste: number | null;
   trayecto: LineaRuta;
   favorito: boolean;
+  nombre: string | null;
 }
 
 
@@ -68,6 +69,7 @@ export interface DatosRuta {
   duracionMinutos: number;
   trayecto: LineaRuta;
   coste?: number;
+  nombre?: string;
 }
 
 // ###### BLOQUE 6 ###### Datos necesarios para hacer el calculo del coste de la ruta

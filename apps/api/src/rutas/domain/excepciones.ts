@@ -70,3 +70,28 @@ export class RouteNotCalculableException extends Error {
     this.name = 'RouteNotCalculableException';
   }
 }
+export class RouteAlreadySavedException extends Error {
+  constructor() {
+    super('La ruta ya está guardada');
+    this.name = 'RouteAlreadySavedException';
+  }
+}
+export class RouteNotSavedException extends Error {
+  constructor() {
+    super('La ruta no está guardada para este usuario');
+    this.name = 'RouteNotSavedException';
+  }
+}
+export class RouteAlreadyFavoriteException extends Error {
+  constructor() {
+    super('La ruta ya es favorita');
+    this.name = 'RouteAlreadyFavoriteException';
+  }
+}
+
+export class RouteFavoriteLimitExceededException extends Error {
+  constructor() {
+    super('Se ha alcanzado el límite de cinco rutas favoritas');
+    this.name = 'RouteFavoriteLimitExceededException';
+  }
+}
