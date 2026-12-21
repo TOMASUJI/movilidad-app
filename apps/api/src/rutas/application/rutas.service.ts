@@ -8,7 +8,7 @@ import type { VehiculoRepository } from '../../vehiculos/application/ports/vehic
 import type { LugarRepository } from '../../lugares/application/ports/lugar.repository.js';
 import type { Geocodificador } from '../../lugares/application/ports/geocodificador.js';
 import type { Coordenadas } from '../../lugares/domain/lugar.js';
-import { NoVehicleSelectedException, InvalidDestinationException, RouteAlreadySavedException, RouteNotAvailableException, NoSavedRoutesException, NoCaloriesAvailableException, RouteUnavailableException, RouteNotFoundException, RouteNotSavedException, RouteAlreadyFavoriteException, RouteFavoriteLimitExceededException } from '../domain/excepciones.js';
+import { NoVehicleSelectedException, InvalidDestinationException, RouteAlreadySavedException, RouteNotAvailableException, NoSavedRoutesException, NoCaloriesAvailableException, RouteUnavailableException, RouteNotFoundException, RouteNotSavedException, RouteAlreadyFavoriteException, RouteFavoriteLimitExceededException, RouteNotCalculableException } from '../domain/excepciones.js';
 import type { Vehiculo } from '../../vehiculos/domain/vehiculo.js';
 
 
@@ -143,7 +143,7 @@ export class RutasService {
 
     const modosValidos: ModoTransporte[] = ['COCHE', 'A_PIE', 'BICICLETA'];
     if (!datos || !modosValidos.includes(datos.modo)) {
-      throw new RouteNotAvailableException();
+      throw new RouteNotCalculableException();
     }
 
     // 3. Si el método es COCHE, exigir vehículo válido del usuario
@@ -167,7 +167,7 @@ export class RutasService {
     const candidatas: RutaCandidata[] = await this.calculadorRutas.calcularAlternativas(origen, destino, datos.modo);
 
     if (!candidatas || candidatas.length === 0) {
-      throw new RouteNotAvailableException();
+      throw new RouteNotCalculableException();
     }
 
     // 6. Evaluar emisiones y elegir la de menor impacto (desempate: menor duración)
