@@ -1,0 +1,141 @@
+// Prueba de integración de la HU18 · Ruta más rápida entre dos puntos
+// Mismos escenarios que la de aceptación, pero con openrouteservice sustituido por un calculador falso
+
+// ###### BLOQUE 1 ###### Imports
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { prepararBaseDatosPruebas, type BaseDatosPruebas } from '../support/base-datos-pruebas.js';
+import { crearLugar, crearSesion, crearUsuario, vaciarBaseDatos } from '../support/datos-pruebas.js';
+import { preciosCombustibleNoUsados, preciosElectricidadNoUsados } from '../support/precios-no-usados.js';
+import { RutasService } from '../../src/rutas/application/rutas.service.js';
+import { PrismaRutaRepository } from '../../src/rutas/infrastructure/prisma-ruta.repository.js';
+import type { CalculadorRutas } from '../../src/rutas/application/ports/calculadora-rutas.js';
+import type { RutaCalculada } from '../../src/rutas/domain/ruta.js';
+import { FabricaEstrategiaCoste } from '../../src/rutas/application/coste/fabrica-estrategia-coste.js';
+import { APIConnectionException } from '../../src/rutas/domain/excepciones.js';
+import { PrismaVehiculoRepository } from '../../src/vehiculos/infrastructure/prisma-vehiculo.repository.js';
+import { PrismaLugarRepository } from '../../src/lugares/infrastructure/prisma-lugar.repository.js';
+import type { Geocodificador } from '../../src/lugares/application/ports/geocodificador.js';
+import { SesionService } from '../../src/usuarios/application/sesion.service.js';
+import { PrismaUsuarioRepository } from '../../src/usuarios/infrastructure/prisma-usuario.repository.js';
+import { PrismaSesionRepository } from '../../src/usuarios/infrastructure/prisma-sesion.repository.js';
+import { Argon2Cifrador } from '../../src/usuarios/infrastructure/argon2-cifrador.js';
+import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memoria-registro-procesos.js';
+import { NotLoggedInUserException } from '../../src/usuarios/domain/excepciones.js';
+
+describe('HU18 · Ruta más rápida entre dos puntos (integración)', () => {
+  // ###### BLOQUE 2 ###### Preparación
+  let bd: BaseDatosPruebas;
+  let servicio: RutasService;
+
+  const geocodificadorQueNoSeUsa: Geocodificador = { buscar: async () => null };
+
+  // Tres rutas posibles entre Casa y Trabajo. La más rápida NO es la primera de la lista.
+  const lineaCasaTrabajo: RutaCalculada['trayecto'] = {
+    type: 'LineString',
+    coordinates: [
+      [-3.7037, 40.4469],
+      [-3.6919, 40.4466],
+    ],
+  };
+  const lenta: RutaCalculada = { distanciaKm: 2.1, duracionMinutos: 12, trayecto: lineaCasaTrabajo };
+  const rapida: RutaCalculada = { distanciaKm: 3.4, duracionMinutos: 7, trayecto: lineaCasaTrabajo };
+  const media: RutaCalculada = { distanciaKm: 2.6, duracionMinutos: 9, trayecto: lineaCasaTrabajo };
+
+  // Sustituye a openrouteservice: apunta con qué lo llaman y devuelve las tres rutas
+  const calculadorFalso = {
+    calcular: vi.fn<CalculadorRutas['calcular']>(),                          // La HU18 no la usa
+    calcularAlternativas: vi.fn<CalculadorRutas['calcularAlternativas']>(),
+  };
+
+  beforeAll(async () => {
+    bd = await prepararBaseDatosPruebas();
+  });
+
+  beforeEach(async () => {
+    await vaciarBaseDatos(bd.prisma);
+    calculadorFalso.calcular.mockReset();
+    calculadorFalso.calcularAlternativas.mockReset();
+    calculadorFalso.calcularAlternativas.mockResolvedValue([lenta, rapida, media]);
+
+    const sesion = new SesionService(
+      new PrismaUsuarioRepository(bd.prisma),
+      new PrismaSesionRepository(bd.prisma),
+      new Argon2Cifrador(),
+      new MemoriaRegistroProcesos(),
+    );
+    servicio = new RutasService(
+      new PrismaRutaRepository(bd.prisma),
+      sesion,
+      calculadorFalso,
+      new FabricaEstrategiaCoste(preciosCombustibleNoUsados, preciosElectricidadNoUsados),
+      new PrismaVehiculoRepository(bd.prisma),
+      new PrismaLugarRepository(bd.prisma),
+      geocodificadorQueNoSeUsa,
+    );
+  });
+
+  afterAll(() => bd.cerrar());
+
+  // ###### BLOQUE 3 ###### Datos de ejemplo (los de la issue)
+  const casa = { nombre: 'Cuatro Caminos', alias: 'Casa', latitud: 40.4469, longitud: -3.7037 };
+  const trabajo = { nombre: 'Nuevos Ministerios', alias: 'Trabajo', latitud: 40.4466, longitud: -3.6919 };
+
+  async function anaConSusLugares() {
+    const ana = await crearUsuario(bd.prisma, { correo: 'ana@gmail.com' });
+    const token = await crearSesion(bd.prisma, ana.id);
+    const lugarCasa = await crearLugar(bd.prisma, ana.id, casa);
+    const lugarTrabajo = await crearLugar(bd.prisma, ana.id, trabajo);
+    return { token, lugarCasa, lugarTrabajo };
+  }
+
+  // ###### BLOQUE 4 ###### Escenarios
+  it('EV18.1 · de las rutas posibles entre Casa y Trabajo, devuelve la de menor duración', async () => {
+    // GIVEN: Ana con sesión y sus lugares; el calculador da tres rutas posibles
+    const { token, lugarCasa, lugarTrabajo } = await anaConSusLugares();
+
+    // WHEN: pide la ruta más rápida de Casa a Trabajo
+    const ruta = await servicio.calcularRutaRapida(token, {
+      origen: { tipo: 'lugar', idLugar: lugarCasa.id },
+      destino: { tipo: 'lugar', idLugar: lugarTrabajo.id },
+      modo: 'COCHE',
+    });
+
+    // THEN: devuelve la de 7 minutos, aunque no sea la más corta ni la primera de la lista
+    expect(ruta).toEqual(rapida);
+    expect(calculadorFalso.calcularAlternativas).toHaveBeenCalledWith(
+      { latitud: casa.latitud, longitud: casa.longitud },
+      { latitud: trabajo.latitud, longitud: trabajo.longitud },
+      'COCHE',
+    );
+  });
+
+  it('EI18.1 · sin conexión con la API, APIConnectionException', async () => {
+    // GIVEN: Ana con sesión y sus lugares, pero el calculador no tiene conexión
+    const { token, lugarCasa, lugarTrabajo } = await anaConSusLugares();
+    calculadorFalso.calcularAlternativas.mockRejectedValue(new APIConnectionException());
+
+    // WHEN + THEN
+    await expect(
+      servicio.calcularRutaRapida(token, {
+        origen: { tipo: 'lugar', idLugar: lugarCasa.id },
+        destino: { tipo: 'lugar', idLugar: lugarTrabajo.id },
+        modo: 'COCHE',
+      }),
+    ).rejects.toThrow(APIConnectionException);
+  });
+
+  it('EI18.2 · sin la sesión iniciada, NotLoggedInUserException', async () => {
+    // GIVEN: los lugares de Ana existen, pero el token no es de ninguna sesión
+    const { lugarCasa, lugarTrabajo } = await anaConSusLugares();
+
+    // WHEN + THEN: se rechaza sin llegar a llamar al calculador
+    await expect(
+      servicio.calcularRutaRapida('token-que-no-existe', {
+        origen: { tipo: 'lugar', idLugar: lugarCasa.id },
+        destino: { tipo: 'lugar', idLugar: lugarTrabajo.id },
+        modo: 'COCHE',
+      }),
+    ).rejects.toThrow(NotLoggedInUserException);
+    expect(calculadorFalso.calcularAlternativas).not.toHaveBeenCalled();
+  });
+});
