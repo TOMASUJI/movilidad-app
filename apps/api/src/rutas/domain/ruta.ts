@@ -79,15 +79,19 @@ export interface SolicitudCosteRuta {
   modo: ModoTransporte;
 }
 
-// ###### BLOQUE 7 ###### Ruta candidata con peajes y resultado de la ruta económica (HU20)
+// ###### BLOQUE 7 ###### Rutas candidatas y resultados de optimización (HU20-21)
 export interface RutaCandidata extends RutaCalculada {
-  peajeEur?: number;
+  emisionesKgCO2?: number;
+}
+
+export interface RutaEcologicaCalculada extends RutaCalculada {
+  modo: ModoTransporte;
+  emisionesKgCO2: number;
+  unidadEmisiones: 'kg CO2';
 }
 
 export interface RutaEconomicaCalculada extends RutaCalculada {
   costeEnergia: number;
-  costePeajes: number;
-  costeTotal: number;
   tipoCoste: 'COMBUSTIBLE' | 'ELECTRICIDAD';
 }
 

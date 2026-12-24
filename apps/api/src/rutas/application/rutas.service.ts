@@ -3,33 +3,46 @@ import type { CalculadorRutas } from './ports/calculadora-rutas.js';
 import type { RutaRepository } from './ports/ruta.repository.js';
 import type { FabricaEstrategiaCoste } from './coste/fabrica-estrategia-coste.js';
 import type { Coste } from '../domain/coste.js';
-import type {
-  RutaEconomicaCalculada, RutaCandidata, DatosRuta,
-  PuntoRuta,
-  Ruta,
-  RutaCalculada,
-  SolicitudCosteRuta,
-  SolicitudRuta,
-} from '../domain/ruta.js';
+
 import type { VehiculoRepository } from '../../vehiculos/application/ports/vehiculo.repository.js';
 import type { LugarRepository } from '../../lugares/application/ports/lugar.repository.js';
 import type { Geocodificador } from '../../lugares/application/ports/geocodificador.js';
 import type { Coordenadas } from '../../lugares/domain/lugar.js';
+
+import type {
+  DatosRuta,
+  ModoTransporte,
+  PuntoRuta,
+  Ruta,
+  RutaCalculada,
+  RutaCandidata,
+  RutaEcologicaCalculada,
+  RutaEconomicaCalculada,
+  SolicitudCosteRuta,
+  SolicitudRuta,
+} from '../domain/ruta.js';
+
 import {
-  NoVehicleSelectedException,
- APIConnectionException, InvalidDestinationException, RouteNotCalculableException,
-  RouteAlreadySavedException,
-  RouteNotAvailableException,
-  NoSavedRoutesException,
+  APIConnectionException,
+  InvalidDestinationException,
   NoCaloriesAvailableException,
-  RouteUnavailableException,
+  NoSavedRoutesException,
+  NoVehicleSelectedException,
+  RouteAlreadyFavoriteException,
+  RouteAlreadySavedException,
+  RouteFavoriteLimitExceededException,
+  RouteNotAvailableException,
+  RouteNotCalculableException,
   RouteNotFoundException,
   RouteNotSavedException,
-  RouteAlreadyFavoriteException,
-  RouteFavoriteLimitExceededException,
+  RouteUnavailableException,
 } from '../domain/excepciones.js';
+import type { Vehiculo } from '../../vehiculos/domain/vehiculo.js';
 
 
+const FACTOR_EMISION_GASOLINA_KG_L = 2.31;
+const FACTOR_EMISION_DIESEL_KG_L = 2.68;
+const FACTOR_EMISION_HIBRIDO_KG_L = 2.31;
 export class RutasService {
   constructor(
     private readonly rutas: RutaRepository,
@@ -40,6 +53,7 @@ export class RutasService {
     private readonly lugares: LugarRepository, // HU15: origen y destino son lugares guardados
     private readonly geocodificador: Geocodificador, // HU15: origen o destino como topónimo
   ) {}
+
 
   async calcularRuta(
     token: string,
@@ -150,6 +164,89 @@ export class RutasService {
     return this.rutas.guardar(usuario.id, datos);
   }
 
+    // HU21 · Calcular la ruta más ecológica entre dos puntos.
+  async calcularRutaEcologica(token: string, datos: SolicitudRuta, idVehiculo?: string ): Promise<RutaEcologicaCalculada> {
+
+    const usuario = await this.sesion.usuarioDeSesion(token);
+
+    const modosValidos: ModoTransporte[] = ['COCHE', 'A_PIE', 'BICICLETA'];
+    if (!datos || !modosValidos.includes(datos.modo)) {
+      throw new RouteNotCalculableException();
+    }
+
+    // 3. Si el método es COCHE, exigir vehículo válido del usuario
+    let vehiculoSeleccionado: Vehiculo | undefined;
+    if (datos.modo === 'COCHE') {
+      if (!idVehiculo?.trim()) {
+        throw new NoVehicleSelectedException();
+      }
+      const vehiculosUsuario = await this.vehiculos.listarDeUsuario(usuario.id);
+      vehiculoSeleccionado = vehiculosUsuario.find((v) => v.id === idVehiculo);
+      if (!vehiculoSeleccionado) {
+        throw new NoVehicleSelectedException();
+      }
+    }
+
+    // 4. Resolver y validar origen y destino
+    const origen = await this.resolverPunto(usuario.id, datos.origen);
+    const destino = await this.resolverPunto(usuario.id, datos.destino);
+
+    // 5. Obtener rutas candidatas de la API
+    const candidatas: RutaCandidata[] = await this.calculadorRutas.calcularAlternativas(origen, destino, datos.modo);
+
+    if (!candidatas || candidatas.length === 0) {
+      throw new RouteNotCalculableException();
+    }
+
+    // 6. Evaluar emisiones y elegir la de menor impacto (desempate: menor duración)
+    const evaluadas: RutaEcologicaCalculada[] = candidatas.map((ruta) => ({
+      distanciaKm: ruta.distanciaKm,
+      duracionMinutos: ruta.duracionMinutos,
+      trayecto: ruta.trayecto,
+      modo: datos.modo,
+      emisionesKgCO2: this.calcularEmisionesKgCO2(ruta, datos.modo, vehiculoSeleccionado),
+      unidadEmisiones: 'kg CO2',
+    }));
+
+    evaluadas.sort((a, b) => {
+      const diffEmisiones = a.emisionesKgCO2 - b.emisionesKgCO2;
+      if (Math.abs(diffEmisiones) > 1e-6) {
+        return diffEmisiones;
+      }
+      if (a.duracionMinutos !== b.duracionMinutos) {
+        return a.duracionMinutos - b.duracionMinutos;
+      }
+      return a.distanciaKm - b.distanciaKm;
+    });
+
+    return evaluadas[0];
+  }
+
+  private calcularEmisionesKgCO2( ruta: RutaCandidata, modo: ModoTransporte, vehiculo?: Vehiculo ): number {
+    // A pie o en bicicleta el impacto directo es nulo
+    if (modo === 'A_PIE' || modo === 'BICICLETA') {
+      return 0;
+    }
+
+    if (typeof ruta.emisionesKgCO2 === 'number' && Number.isFinite(ruta.emisionesKgCO2)) {
+      return Number(ruta.emisionesKgCO2.toFixed(3));
+    }
+
+    if (!vehiculo || vehiculo.tipoMotor === 'ELECTRICO') {
+      return 0;
+    }
+
+    const litros = (ruta.distanciaKm * vehiculo.consumo) / 100;
+    const factor =
+      vehiculo.tipoMotor === 'DIESEL'
+        ? FACTOR_EMISION_DIESEL_KG_L
+        : vehiculo.tipoMotor === 'HIBRIDO'
+          ? FACTOR_EMISION_HIBRIDO_KG_L
+          : FACTOR_EMISION_GASOLINA_KG_L;
+
+    return Number((litros * factor).toFixed(3));
+  }
+
   async listarRutasUsuario(token: string): Promise<Ruta[]> {
     const usuario = await this.sesion.usuarioDeSesion(token);
     const rutas = await this.rutas.listarPorUsuario(usuario.id);
@@ -214,7 +311,7 @@ export class RutasService {
     };
   }
 
-  // HU20 · Ruta más económica entre dos puntos (consumo + peajes).
+  // HU20 · Ruta más económica entre dos puntos (consumo).
   // Criterio de desempate en costeTotal: menor duracionMinutos y, si persiste, menor distanciaKm.
   async calcularRutaEconomica(token: string, datos: SolicitudRuta, idVehiculo?: string,): Promise<RutaEconomicaCalculada> {
     const usuario = await this.sesion.usuarioDeSesion(token);
@@ -253,7 +350,7 @@ export class RutasService {
       throw new RouteNotCalculableException();
     }
 
-    // 6. Calcular coste total (energía + peajes) de cada alternativa y elegir la más barata (EV20.1-EV20.6)
+    // 6. Calcular coste total (energía) de cada alternativa y elegir la más barata (EV20.1-EV20.6)
     const estrategia = this.fabricaEstrategiaCoste.crear(datos.modo, vehiculo);
     const evaluadas: RutaEconomicaCalculada[] = [];
 
@@ -264,23 +361,17 @@ export class RutasService {
         modo: datos.modo,
       });
 
-      const costeEnergia = Number(coste.valor.toFixed(2));
-      const costePeajes = Number((candidata.peajeEur ?? 0).toFixed(2));
-      const costeTotal = Number((costeEnergia + costePeajes).toFixed(2));
-
       evaluadas.push({
         distanciaKm: candidata.distanciaKm,
         duracionMinutos: candidata.duracionMinutos,
         trayecto: candidata.trayecto,
-        costeEnergia,
-        costePeajes,
-        costeTotal,
+        costeEnergia: Number(coste.valor.toFixed(2)),
         tipoCoste: coste.tipo === 'ELECTRICIDAD' ? 'ELECTRICIDAD' : 'COMBUSTIBLE',
       });
     }
 
     evaluadas.sort((a, b) => {
-      if (a.costeTotal !== b.costeTotal) return a.costeTotal - b.costeTotal;
+      if (a.costeEnergia !== b.costeEnergia) return a.costeEnergia - b.costeEnergia;
       if (a.duracionMinutos !== b.duracionMinutos) return a.duracionMinutos - b.duracionMinutos;
       return a.distanciaKm - b.distanciaKm;
     });
