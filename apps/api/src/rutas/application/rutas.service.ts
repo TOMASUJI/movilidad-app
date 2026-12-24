@@ -3,12 +3,40 @@ import type { CalculadorRutas } from './ports/calculadora-rutas.js';
 import type { RutaRepository } from './ports/ruta.repository.js';
 import type { FabricaEstrategiaCoste } from './coste/fabrica-estrategia-coste.js';
 import type { Coste } from '../domain/coste.js';
-import type { ModoTransporte, RutaCandidata, RutaEcologicaCalculada, DatosRuta, PuntoRuta, Ruta, RutaCalculada, SolicitudCosteRuta, SolicitudRuta } from '../domain/ruta.js';
+
 import type { VehiculoRepository } from '../../vehiculos/application/ports/vehiculo.repository.js';
 import type { LugarRepository } from '../../lugares/application/ports/lugar.repository.js';
 import type { Geocodificador } from '../../lugares/application/ports/geocodificador.js';
 import type { Coordenadas } from '../../lugares/domain/lugar.js';
-import { NoVehicleSelectedException, InvalidDestinationException, RouteAlreadySavedException, RouteNotAvailableException, NoSavedRoutesException, NoCaloriesAvailableException, RouteUnavailableException, RouteNotFoundException, RouteNotSavedException, RouteAlreadyFavoriteException, RouteFavoriteLimitExceededException, RouteNotCalculableException } from '../domain/excepciones.js';
+
+import type {
+  DatosRuta,
+  ModoTransporte,
+  PuntoRuta,
+  Ruta,
+  RutaCalculada,
+  RutaCandidata,
+  RutaEcologicaCalculada,
+  RutaEconomicaCalculada,
+  SolicitudCosteRuta,
+  SolicitudRuta,
+} from '../domain/ruta.js';
+
+import {
+  APIConnectionException,
+  InvalidDestinationException,
+  NoCaloriesAvailableException,
+  NoSavedRoutesException,
+  NoVehicleSelectedException,
+  RouteAlreadyFavoriteException,
+  RouteAlreadySavedException,
+  RouteFavoriteLimitExceededException,
+  RouteNotAvailableException,
+  RouteNotCalculableException,
+  RouteNotFoundException,
+  RouteNotSavedException,
+  RouteUnavailableException,
+} from '../domain/excepciones.js';
 import type { Vehiculo } from '../../vehiculos/domain/vehiculo.js';
 
 
@@ -241,8 +269,7 @@ export class RutasService {
     await this.rutas.eliminarRuta(usuario.id, idRuta);
   }
 
-  // HU27: marca una ruta guardada del usuario como favorita
-  async marcarFavorito(token: string, idRuta: string): Promise<Ruta> {
+   async marcarFavorito(token: string, idRuta: string): Promise<Ruta> {
     const usuario = await this.sesion.usuarioDeSesion(token);
     const ruta = await this.rutas.buscarPorId(usuario.id, idRuta);
 
@@ -282,5 +309,73 @@ export class RutasService {
       ...ruta,
       favorito: false,
     };
+  }
+
+  // HU20 · Ruta más económica entre dos puntos (consumo).
+  // Criterio de desempate en costeTotal: menor duracionMinutos y, si persiste, menor distanciaKm.
+  async calcularRutaEconomica(token: string, datos: SolicitudRuta, idVehiculo?: string,): Promise<RutaEconomicaCalculada> {
+    const usuario = await this.sesion.usuarioDeSesion(token);
+
+    // 2. El cálculo económico con combustible/electricidad solo aplica a coche (EI20.5)
+    if (datos.modo !== 'COCHE') {
+      throw new RouteNotCalculableException();
+    }
+
+    // 3. Validar que el usuario tiene vehículos registrados y uno válido seleccionado (EI20.2 y EI20.1)
+    if (!idVehiculo) {
+      throw new NoVehicleSelectedException();
+    }
+    const vehiculosUsuario = await this.vehiculos.listarDeUsuario(usuario.id);
+    const vehiculo = vehiculosUsuario.find((v) => v.id === idVehiculo);
+    if (!vehiculo) {
+      throw new NoVehicleSelectedException();
+    }
+
+    // 4. Resolver coordenadas de origen y destino (EI20.4)
+    const origen = await this.resolverPunto(usuario.id, datos.origen);
+    const destino = await this.resolverPunto(usuario.id, datos.destino);
+
+    // 5. Obtener rutas candidatas de la API externa (EI20.3 y EI20.6)
+    let candidatas: RutaCandidata[];
+    try {
+      candidatas = await this.calculadorRutas.calcularAlternativas(origen, destino, datos.modo);
+    } catch (error) {
+      if (error instanceof RouteNotCalculableException || error instanceof APIConnectionException) {
+        throw error;
+      }
+      throw new APIConnectionException();
+    }
+
+    if (candidatas.length === 0) {
+      throw new RouteNotCalculableException();
+    }
+
+    // 6. Calcular coste total (energía) de cada alternativa y elegir la más barata (EV20.1-EV20.6)
+    const estrategia = this.fabricaEstrategiaCoste.crear(datos.modo, vehiculo);
+    const evaluadas: RutaEconomicaCalculada[] = [];
+
+    for (const candidata of candidatas) {
+      const coste = await estrategia.calcular({
+        distanciaKm: candidata.distanciaKm,
+        duracionMinutos: candidata.duracionMinutos,
+        modo: datos.modo,
+      });
+
+      evaluadas.push({
+        distanciaKm: candidata.distanciaKm,
+        duracionMinutos: candidata.duracionMinutos,
+        trayecto: candidata.trayecto,
+        costeEnergia: Number(coste.valor.toFixed(2)),
+        tipoCoste: coste.tipo === 'ELECTRICIDAD' ? 'ELECTRICIDAD' : 'COMBUSTIBLE',
+      });
+    }
+
+    evaluadas.sort((a, b) => {
+      if (a.costeEnergia !== b.costeEnergia) return a.costeEnergia - b.costeEnergia;
+      if (a.duracionMinutos !== b.duracionMinutos) return a.duracionMinutos - b.duracionMinutos;
+      return a.distanciaKm - b.distanciaKm;
+    });
+
+    return evaluadas[0]!;
   }
 }
