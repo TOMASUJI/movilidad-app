@@ -8,7 +8,7 @@ import type { LugarRepository } from './ports/lugar.repository.js';
 import type { Geocodificador } from './ports/geocodificador.js';
 import type { SesionService } from '../../usuarios/application/sesion.service.js';
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js';
-import { CoordinatesOutOfBoundsException, InvalidCoordinatesException, NoPlacesOfInterestException, PlaceAlreadyAddedException, GeocodingUnavailableException, InvalidToponymException, PlaceNotFoundException, UsingPlaceException } from '../domain/excepciones.js';
+import { CoordinatesOutOfBoundsException, InvalidCoordinatesException, NoPlacesOfInterestException, PlaceAlreadyAddedException, GeocodingUnavailableException, InvalidToponymException, PlaceInSavedRouteException, PlaceNotFoundException, UsingPlaceException } from '../domain/excepciones.js';
 
 // ###### BLOQUE 2 ###### La clase
 export class LugaresService {
@@ -122,6 +122,10 @@ export class LugaresService {
 
     if (await this.procesos.lugarEnUso(idLugar, usuario.id)) {
       throw new UsingPlaceException();
+    }
+
+    if (await this.lugares.usadoEnRutaGuardada(idLugar)) {
+      throw new PlaceInSavedRouteException();
     }
 
     await this.lugares.eliminar(idLugar);

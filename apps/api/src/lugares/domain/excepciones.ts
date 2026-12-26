@@ -58,6 +58,14 @@ export class UsingPlaceException extends Error {
   }
 }
 
+// HU09: el lugar forma parte de una ruta guardada
+export class PlaceInSavedRouteException extends Error {
+  constructor() {
+    super('El lugar está guardado en una ruta.');
+    this.name = 'PlaceInSavedRouteException';
+  }
+}
+
 // HU09, HU10: el lugar no existe o no es de ese usuario
 export class PlaceNotFoundException extends Error {
   constructor() {
