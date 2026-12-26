@@ -8,6 +8,7 @@ import {
 } from '../support/base-datos-pruebas.js';
 import {
   crearLugar,
+  crearRutaGuardada,
   crearSesion,
   crearUsuario,
   vaciarBaseDatos,
@@ -18,7 +19,10 @@ import { PrismaSesionRepository } from '../../src/usuarios/infrastructure/prisma
 import { Argon2Cifrador } from '../../src/usuarios/infrastructure/argon2-cifrador.js';
 import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memoria-registro-procesos.js';
 import { NotLoggedInUserException } from '../../src/usuarios/domain/excepciones.js';
-import { UsingPlaceException } from '../../src/lugares/domain/excepciones.js';
+import {
+  PlaceInSavedRouteException,
+  UsingPlaceException,
+} from '../../src/lugares/domain/excepciones.js';
 import { LugaresService } from '../../src/lugares/application/lugares.service.js';
 import { PrismaLugarRepository } from '../../src/lugares/infrastructure/prisma-lugar.repository.js';
 import type { Geocodificador } from '../../src/lugares/application/ports/geocodificador.js';
@@ -177,5 +181,37 @@ describe('HU09 · Eliminar lugar', () => {
 
     // ...y el lugar sigue ahí
     expect(await lugaresDe(usuario.id)).toHaveLength(1);
+  });
+
+  it('EI9.3 · no permite eliminar un lugar usado en una ruta guardada', async () => {
+    // GIVEN: Ana tiene Casa y Trabajo, unidos por una ruta guardada.
+    const usuario = await crearUsuario(bd.prisma, { correo: 'ana@gmail.com' });
+    const token = await crearSesion(bd.prisma, usuario.id);
+    const casa = await crearLugar(bd.prisma, usuario.id, {
+      ...teruel,
+      alias: 'Casa',
+    });
+    const trabajo = await crearLugar(bd.prisma, usuario.id, {
+      ...betancourt,
+      alias: 'Trabajo',
+    });
+    const ruta = await crearRutaGuardada(bd.prisma, usuario.id, {
+      idOrigen: casa.id,
+      idDestino: trabajo.id,
+      tipo: 'RAPIDA',
+      modo: 'A_PIE',
+      trayecto: { type: 'LineString', coordinates: [] },
+    });
+
+    // WHEN: intenta eliminar Casa.
+    await expect(servicio.eliminarLugar(token, casa.id)).rejects.toThrow(
+      PlaceInSavedRouteException,
+    );
+
+    // THEN: Casa, Trabajo y la ruta guardada permanecen en la base de datos.
+    expect(await lugaresDe(usuario.id)).toHaveLength(2);
+    await expect(
+      bd.prisma.ruta.findUnique({ where: { id: ruta.id } }),
+    ).resolves.not.toBeNull();
   });
 });
