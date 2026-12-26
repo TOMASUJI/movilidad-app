@@ -17,6 +17,20 @@ export class EstadoService {
 
   // Recupera el estado guardado o utiliza la configuración inicial.
   async recuperar(token: string): Promise<ResultadoRecuperacion> {
+    // La autenticación se comprueba antes de acceder al estado guardado.
+    const usuario = await this.sesiones.usuarioDeSesion(token);
+    const datos = await this.repositorio.cargar(usuario.id);
+
+    // Si nunca ha guardado preferencias, utiliza la configuración inicial.
+    if (datos === null) {
+      return {
+        estado: structuredClone(this.estadoInicial),
+        origen: 'INICIAL',
+        aviso: null,
+      };
+    }
+
+    // Pendiente: validar la versión y el contenido del documento.
     throw new Error('No implementado (HU30)');
   }
 
