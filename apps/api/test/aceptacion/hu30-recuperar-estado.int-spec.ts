@@ -404,6 +404,39 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     });
   });
 
+  it('EI30.3 · con una versión incompatible carga la configuración inicial y devuelve un aviso', async () => {
+    // GIVEN: usuario autenticado con estado guardado en un formato antiguo.
+    const usuario = await crearUsuario(bd.prisma, {
+      correo: 'ana@gmail.com',
+    });
+    const token = await crearSesion(bd.prisma, usuario.id);
+
+    const repositorioVersionAntigua: EstadoRepository = {
+      async cargar() {
+        return {
+          version: 0,
+          estado: structuredClone(estadoInicial),
+        };
+      },
+
+      async guardar() {
+        throw new Error('Recuperar el estado no debe sobrescribir los datos');
+      },
+    };
+
+    const servicioVersionAntigua = crearServicio(repositorioVersionAntigua);
+
+    // WHEN: intenta recuperar el estado al iniciar.
+    const resultado = await servicioVersionAntigua.recuperar(token);
+
+    // THEN: utiliza la configuración inicial e informa de la incompatibilidad.
+    expect(resultado).toEqual({
+      estado: estadoInicial,
+      origen: 'INICIAL',
+      aviso: 'VERSION_INCOMPATIBLE',
+    });
+  });
+
   it('EI30.5 · sin sesión válida no permite recuperar el estado', async () => {
     // GIVEN: no existe una sesión asociada al token.
     const token = 'token-sin-sesion';
