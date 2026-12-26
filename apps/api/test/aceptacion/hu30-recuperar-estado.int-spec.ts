@@ -10,6 +10,7 @@ import {
 import {
   crearSesion,
   crearUsuario,
+  crearVehiculo,
   vaciarBaseDatos,
 } from '../support/datos-pruebas.js';
 
@@ -121,6 +122,54 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
       estado: estadoGuardado,
       origen: 'PERSISTIDO',
       aviso: null,
+    });
+  });
+
+  it('EV30.3 · recupera el vehículo y el método predeterminados', async () => {
+    // GIVEN: usuario con un vehículo seleccionado como predeterminado.
+    const usuario = await crearUsuario(bd.prisma, {
+      correo: 'ana@gmail.com',
+    });
+    const token = await crearSesion(bd.prisma, usuario.id);
+
+    const vehiculo = await crearVehiculo(bd.prisma, usuario.id, {
+      matricula: '1234QWR',
+      marca: 'Toyota',
+      modelo: 'Yaris',
+      motor: '1,5 L gasolina',
+      tipoMotor: 'GASOLINA',
+      consumo: 6,
+    });
+
+    const estadoGuardado: EstadoAplicacion = {
+      ...structuredClone(estadoInicial),
+      metodoPredeterminado: 'COCHE',
+      idVehiculoPredeterminado: vehiculo.id,
+    };
+
+    await servicio.actualizar(token, estadoGuardado);
+
+    // WHEN: vuelve a iniciar y recupera su estado.
+    const nuevaInstancia = crearServicio();
+    const resultado = await nuevaInstancia.recuperar(token);
+
+    // THEN: conserva el vehículo y el método elegidos.
+    expect(resultado).toEqual({
+      estado: estadoGuardado,
+      origen: 'PERSISTIDO',
+      aviso: null,
+    });
+
+    // El vehículo referenciado sigue perteneciendo al usuario.
+    expect(
+      await bd.prisma.vehiculo.findUnique({
+        where: { id: resultado.estado.idVehiculoPredeterminado! },
+      }),
+    ).toMatchObject({
+      id: vehiculo.id,
+      idUsuario: usuario.id,
+      marca: 'Toyota',
+      modelo: 'Yaris',
     });
   });
 
