@@ -348,6 +348,28 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     });
   });
 
+  it('EV30.6 · si la sesión se ha cerrado exige iniciar sesión de nuevo', async () => {
+    // GIVEN: usuario con estado persistido que posteriormente cierra sesión.
+    const usuario = await crearUsuario(bd.prisma, {
+      correo: 'ana@gmail.com',
+    });
+    const token = await crearSesion(bd.prisma, usuario.id);
+
+    await servicio.actualizar(token, structuredClone(estadoInicial));
+
+    await bd.prisma.sesion.delete({
+      where: { token },
+    });
+
+    // WHEN: vuelve a abrir la aplicación e intenta usar la sesión anterior.
+    const nuevaInstancia = crearServicio();
+
+    // THEN: exige autenticarse de nuevo.
+    await expect(nuevaInstancia.recuperar(token)).rejects.toThrow(
+      NotLoggedInUserException,
+    );
+  });
+
   it('EI30.1 · en el primer uso carga la configuración inicial sin aviso', async () => {
     // GIVEN: usuario con sesión iniciada y sin estado persistido.
     const usuario = await crearUsuario(bd.prisma, {
