@@ -22,6 +22,7 @@ import { PrismaUsuarioRepository } from '../../src/usuarios/infrastructure/prism
 import { PrismaSesionRepository } from '../../src/usuarios/infrastructure/prisma-sesion.repository.js';
 import { Argon2Cifrador } from '../../src/usuarios/infrastructure/argon2-cifrador.js';
 import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memoria-registro-procesos.js';
+import { NotLoggedInUserException } from '../../src/usuarios/domain/excepciones.js';
 
 describe('HU30 · Recuperar estado de la aplicación', () => {
   // ###### BLOQUE 2 ###### Preparación
@@ -85,5 +86,15 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
       origen: 'INICIAL',
       aviso: null,
     });
+  });
+
+  it('EI30.5 · sin sesión válida no permite recuperar el estado', async () => {
+    // GIVEN: no existe una sesión asociada al token.
+    const token = 'token-sin-sesion';
+
+    // WHEN + THEN: intenta recuperar el estado sin autenticarse.
+    await expect(servicio.recuperar(token)).rejects.toThrow(
+      NotLoggedInUserException,
+    );
   });
 });
