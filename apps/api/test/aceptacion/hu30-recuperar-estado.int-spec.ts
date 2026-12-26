@@ -124,6 +124,63 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     });
   });
 
+  it('EV30.5 · cada usuario recupera únicamente su propio estado', async () => {
+    // GIVEN: dos usuarios con sesión iniciada y configuraciones diferentes.
+    const ana = await crearUsuario(bd.prisma, {
+      correo: 'ana@gmail.com',
+    });
+    const manolo = await crearUsuario(bd.prisma, {
+      correo: 'manolo@gmail.com',
+    });
+
+    const tokenAna = await crearSesion(bd.prisma, ana.id);
+    const tokenManolo = await crearSesion(bd.prisma, manolo.id);
+
+    const estadoAna: EstadoAplicacion = {
+      ...structuredClone(estadoInicial),
+      tema: 'oscuro',
+      idioma: 'ca',
+      mapa: {
+        latitud: 39.9864,
+        longitud: -0.0513,
+        zoom: 16,
+      },
+    };
+
+    const estadoManolo: EstadoAplicacion = {
+      ...structuredClone(estadoInicial),
+      tema: 'claro',
+      idioma: 'es',
+      metodoPredeterminado: 'BICICLETA',
+      mapa: {
+        latitud: 40.4147,
+        longitud: -3.6836,
+        zoom: 14,
+      },
+    };
+
+    await servicio.actualizar(tokenAna, estadoAna);
+    await servicio.actualizar(tokenManolo, estadoManolo);
+
+    // WHEN: ambos recuperan su configuración desde una instancia nueva.
+    const nuevaInstancia = crearServicio();
+    const resultadoAna = await nuevaInstancia.recuperar(tokenAna);
+    const resultadoManolo = await nuevaInstancia.recuperar(tokenManolo);
+
+    // THEN: cada uno recibe sus propios valores, sin mezclar estados.
+    expect(resultadoAna).toEqual({
+      estado: estadoAna,
+      origen: 'PERSISTIDO',
+      aviso: null,
+    });
+
+    expect(resultadoManolo).toEqual({
+      estado: estadoManolo,
+      origen: 'PERSISTIDO',
+      aviso: null,
+    });
+  });
+
   it('EI30.5 · sin sesión válida no permite recuperar el estado', async () => {
     // GIVEN: no existe una sesión asociada al token.
     const token = 'token-sin-sesion';
