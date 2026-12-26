@@ -437,6 +437,36 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     });
   });
 
+  it('EI30.4 · si el almacenamiento no está disponible carga la configuración inicial y devuelve un aviso', async () => {
+    // GIVEN: usuario autenticado y almacenamiento del estado inaccesible.
+    const usuario = await crearUsuario(bd.prisma, {
+      correo: 'ana@gmail.com',
+    });
+    const token = await crearSesion(bd.prisma, usuario.id);
+
+    const repositorioNoDisponible: EstadoRepository = {
+      async cargar() {
+        throw new Error('Almacenamiento no disponible');
+      },
+
+      async guardar() {
+        throw new Error('Recuperar el estado no debe intentar guardarlo');
+      },
+    };
+
+    const servicioSinAlmacenamiento = crearServicio(repositorioNoDisponible);
+
+    // WHEN: intenta recuperar el estado al iniciar.
+    const resultado = await servicioSinAlmacenamiento.recuperar(token);
+
+    // THEN: obtiene los valores iniciales y un aviso sin abortar el inicio.
+    expect(resultado).toEqual({
+      estado: estadoInicial,
+      origen: 'INICIAL',
+      aviso: 'ALMACENAMIENTO_NO_DISPONIBLE',
+    });
+  });
+
   it('EI30.5 · sin sesión válida no permite recuperar el estado', async () => {
     // GIVEN: no existe una sesión asociada al token.
     const token = 'token-sin-sesion';
