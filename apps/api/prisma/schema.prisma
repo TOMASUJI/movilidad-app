@@ -25,6 +25,7 @@ model Usuario {
   vehiculos         Vehiculo[]                                                        // Un usuario tiene 0..* vehículos
   lugares           Lugar[]                                                           // Un usuario tiene 0..* lugares
   rutas Ruta[]
+  estadoAplicacion  EstadoUsuario?
 
 
   @@map("usuarios")                                                                   // Nombre de la tabla en PostgreSQL
@@ -124,4 +125,14 @@ model Ruta {
   vehiculo Vehiculo? @relation(fields: [idVehiculo], references: [id], onDelete: SetNull)
 
   @@map("rutas")
+}
+
+// Estado de preferencias y mapa: un registro por usuario.
+model EstadoUsuario {
+  idUsuario String @id @map("id_usuario") @db.Uuid
+  datos     Json
+
+  usuario Usuario @relation(fields: [idUsuario], references: [id], onDelete: Cascade)
+
+  @@map("estados_usuario")
 }
