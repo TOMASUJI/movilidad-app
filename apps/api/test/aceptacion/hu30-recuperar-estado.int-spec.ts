@@ -42,13 +42,7 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     },
   };
 
-  beforeAll(async () => {
-    bd = await prepararBaseDatosPruebas();
-  });
-
-  beforeEach(async () => {
-    await vaciarBaseDatos(bd.prisma);
-
+  function crearServicio(): EstadoService {
     const sesiones = new SesionService(
       new PrismaUsuarioRepository(bd.prisma),
       new PrismaSesionRepository(bd.prisma),
@@ -56,11 +50,20 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
       new MemoriaRegistroProcesos(),
     );
 
-    servicio = new EstadoService(
+    return new EstadoService(
       sesiones,
       new PrismaEstadoRepository(bd.prisma),
       structuredClone(estadoInicial),
     );
+  }
+
+  beforeAll(async () => {
+    bd = await prepararBaseDatosPruebas();
+  });
+
+  beforeEach(async () => {
+    await vaciarBaseDatos(bd.prisma);
+    servicio = crearServicio();
   });
 
   afterAll(async () => {
@@ -84,6 +87,39 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     expect(resultado).toEqual({
       estado: estadoInicial,
       origen: 'INICIAL',
+      aviso: null,
+    });
+  });
+
+  it('EV30.1 / EV30.4 · recupera las preferencias y la posición del mapa al reiniciar', async () => {
+    // GIVEN: usuario autenticado que ha cambiado su configuración.
+    const usuario = await crearUsuario(bd.prisma, {
+      correo: 'ana@gmail.com',
+    });
+    const token = await crearSesion(bd.prisma, usuario.id);
+
+    const estadoGuardado: EstadoAplicacion = {
+      ...structuredClone(estadoInicial),
+      tema: 'oscuro',
+      idioma: 'ca',
+      metodoPredeterminado: 'BICICLETA',
+      mapa: {
+        latitud: 39.9864,
+        longitud: -0.0513,
+        zoom: 16,
+      },
+    };
+
+    await servicio.actualizar(token, estadoGuardado);
+
+    // WHEN: vuelve a iniciar con una instancia nueva, sin el estado en memoria.
+    const nuevaInstancia = crearServicio();
+    const resultado = await nuevaInstancia.recuperar(token);
+
+    // THEN: recupera los valores persistidos de la sesión anterior.
+    expect(resultado).toEqual({
+      estado: estadoGuardado,
+      origen: 'PERSISTIDO',
       aviso: null,
     });
   });
