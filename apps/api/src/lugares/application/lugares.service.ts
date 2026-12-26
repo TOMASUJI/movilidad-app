@@ -120,7 +120,7 @@ export class LugaresService {
   async asignarAlias(
     token: string,
     idLugar: string,
-    alias: string,
+    alias: string | null,
   ): Promise<Lugar> {
     throw new Error('No implementado (HU10)');
   }

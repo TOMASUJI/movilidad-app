@@ -65,3 +65,19 @@ export class PlaceNotFoundException extends Error {
     this.name = 'PlaceNotFoundException';
   }
 }
+
+// HU10: alias vacío, supera longitud máxima o con caracteres no permitidos
+export class InvalidAliasException extends Error {
+  constructor() {
+    super('El alias no es válido.');
+    this.name = 'InvalidAliasException';
+  }
+}
+
+// HU10: alias repetido
+export class AliasAlreadyInUseException extends Error {
+  constructor() {
+    super('El alias ya está asignado a otro lugar de interés.');
+    this.name = 'AliasAlreadyInUseException';
+  }
+}
