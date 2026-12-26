@@ -22,6 +22,7 @@ import { PrismaEstadoRepository } from '../../src/estado/infrastructure/prisma-e
 import { PrismaLugarRepository } from '../../src/lugares/infrastructure/prisma-lugar.repository.js';
 import { PrismaVehiculoRepository } from '../../src/vehiculos/infrastructure/prisma-vehiculo.repository.js';
 import { PrismaRutaRepository } from '../../src/rutas/infrastructure/prisma-ruta.repository.js';
+import type { EstadoRepository } from '../../src/estado/application/ports/estado.repository.js';
 
 import { SesionService } from '../../src/usuarios/application/sesion.service.js';
 import { PrismaUsuarioRepository } from '../../src/usuarios/infrastructure/prisma-usuario.repository.js';
@@ -48,7 +49,9 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     },
   };
 
-  function crearServicio(): EstadoService {
+  function crearServicio(
+    repositorio: EstadoRepository = new PrismaEstadoRepository(bd.prisma),
+  ): EstadoService {
     const sesiones = new SesionService(
       new PrismaUsuarioRepository(bd.prisma),
       new PrismaSesionRepository(bd.prisma),
@@ -58,7 +61,7 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
 
     return new EstadoService(
       sesiones,
-      new PrismaEstadoRepository(bd.prisma),
+      repositorio,
       structuredClone(estadoInicial),
     );
   }
@@ -360,6 +363,44 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
       estado: estadoInicial,
       origen: 'INICIAL',
       aviso: null,
+    });
+  });
+
+  it('EI30.2 · con datos corruptos carga la configuración inicial y devuelve un aviso', async () => {
+    // GIVEN: usuario autenticado cuyos datos guardados están incompletos.
+    const usuario = await crearUsuario(bd.prisma, {
+      correo: 'ana@gmail.com',
+    });
+    const token = await crearSesion(bd.prisma, usuario.id);
+
+    const repositorioCorrupto: EstadoRepository = {
+      async cargar() {
+        return {
+          version: 1,
+          estado: {
+            tema: 'oscuro',
+            mapa: {
+              latitud: 'dato-no-numerico',
+            },
+          },
+        };
+      },
+
+      async guardar() {
+        throw new Error('Recuperar el estado no debe sobrescribir los datos');
+      },
+    };
+
+    const servicioConDatosCorruptos = crearServicio(repositorioCorrupto);
+
+    // WHEN: inicia la aplicación e intenta recuperar el estado.
+    const resultado = await servicioConDatosCorruptos.recuperar(token);
+
+    // THEN: obtiene los valores iniciales y un aviso, sin abortar la recuperación.
+    expect(resultado).toEqual({
+      estado: estadoInicial,
+      origen: 'INICIAL',
+      aviso: 'DATOS_CORRUPTOS',
     });
   });
 
