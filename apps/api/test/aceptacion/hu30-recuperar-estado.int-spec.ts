@@ -8,6 +8,7 @@ import {
   type BaseDatosPruebas,
 } from '../support/base-datos-pruebas.js';
 import {
+  crearRutaGuardada,
   crearLugar,
   crearSesion,
   crearUsuario,
@@ -20,6 +21,7 @@ import { EstadoService } from '../../src/estado/application/estado.service.js';
 import { PrismaEstadoRepository } from '../../src/estado/infrastructure/prisma-estado.repository.js';
 import { PrismaLugarRepository } from '../../src/lugares/infrastructure/prisma-lugar.repository.js';
 import { PrismaVehiculoRepository } from '../../src/vehiculos/infrastructure/prisma-vehiculo.repository.js';
+import { PrismaRutaRepository } from '../../src/rutas/infrastructure/prisma-ruta.repository.js';
 
 import { SesionService } from '../../src/usuarios/application/sesion.service.js';
 import { PrismaUsuarioRepository } from '../../src/usuarios/infrastructure/prisma-usuario.repository.js';
@@ -136,37 +138,73 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     expect(vehiculos).toEqual([vehiculo]);
   });
 
-  it('EV30.1 / EV30.4 · recupera las preferencias y la posición del mapa al reiniciar', async () => {
-    // GIVEN: usuario autenticado que ha cambiado su configuración.
+  it('EV30.2 · conserva las rutas guardadas y sus favoritos al reiniciar', async () => {
+    // GIVEN: usuario con dos rutas guardadas, una de ellas favorita.
     const usuario = await crearUsuario(bd.prisma, {
       correo: 'ana@gmail.com',
     });
     const token = await crearSesion(bd.prisma, usuario.id);
 
-    const estadoGuardado: EstadoAplicacion = {
-      ...structuredClone(estadoInicial),
-      tema: 'oscuro',
-      idioma: 'ca',
-      metodoPredeterminado: 'BICICLETA',
-      mapa: {
-        latitud: 39.9864,
-        longitud: -0.0513,
-        zoom: 16,
+    const casa = await crearLugar(bd.prisma, usuario.id, {
+      nombre: 'Cuatro Caminos',
+      alias: 'Casa',
+      latitud: 40.4469,
+      longitud: -3.7037,
+    });
+
+    const trabajo = await crearLugar(bd.prisma, usuario.id, {
+      nombre: 'Nuevos Ministerios',
+      alias: 'Trabajo',
+      latitud: 40.4466,
+      longitud: -3.6919,
+    });
+
+    const rapida = await crearRutaGuardada(bd.prisma, usuario.id, {
+      idOrigen: casa.id,
+      idDestino: trabajo.id,
+      modo: 'A_PIE',
+      tipo: 'RAPIDA',
+      favorito: false,
+      trayecto: {
+        type: 'LineString',
+        coordinates: [
+          [-3.7037, 40.4469],
+          [-3.6919, 40.4466],
+        ],
       },
-    };
+    });
 
-    await servicio.actualizar(token, estadoGuardado);
+    const corta = await crearRutaGuardada(bd.prisma, usuario.id, {
+      idOrigen: casa.id,
+      idDestino: trabajo.id,
+      modo: 'A_PIE',
+      tipo: 'CORTA',
+      favorito: true,
+      trayecto: {
+        type: 'LineString',
+        coordinates: [
+          [-3.7037, 40.4469],
+          [-3.6919, 40.4466],
+        ],
+      },
+    });
 
-    // WHEN: vuelve a iniciar con una instancia nueva, sin el estado en memoria.
-    const nuevaInstancia = crearServicio();
-    const resultado = await nuevaInstancia.recuperar(token);
+    await servicio.actualizar(token, structuredClone(estadoInicial));
 
-    // THEN: recupera los valores persistidos de la sesión anterior.
+    // WHEN: reinicia y consulta sus rutas después de recuperar el estado.
+    const resultado = await crearServicio().recuperar(token);
+    const rutas = await new PrismaRutaRepository(bd.prisma).listarPorUsuario(
+      usuario.id,
+    );
+
+    // THEN: conserva ambas rutas intactas, con la favorita primero.
     expect(resultado).toEqual({
-      estado: estadoGuardado,
+      estado: estadoInicial,
       origen: 'PERSISTIDO',
       aviso: null,
     });
+
+    expect(rutas).toEqual([corta, rapida]);
   });
 
   it('EV30.3 · recupera el vehículo y el método predeterminados', async () => {
@@ -214,6 +252,39 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
       idUsuario: usuario.id,
       marca: 'Toyota',
       modelo: 'Yaris',
+    });
+  });
+
+  it('EV30.4 · recupera las preferencias y la posición del mapa al reiniciar', async () => {
+    // GIVEN: usuario autenticado que ha cambiado su configuración.
+    const usuario = await crearUsuario(bd.prisma, {
+      correo: 'ana@gmail.com',
+    });
+    const token = await crearSesion(bd.prisma, usuario.id);
+
+    const estadoGuardado: EstadoAplicacion = {
+      ...structuredClone(estadoInicial),
+      tema: 'oscuro',
+      idioma: 'ca',
+      metodoPredeterminado: 'BICICLETA',
+      mapa: {
+        latitud: 39.9864,
+        longitud: -0.0513,
+        zoom: 16,
+      },
+    };
+
+    await servicio.actualizar(token, estadoGuardado);
+
+    // WHEN: vuelve a iniciar con una instancia nueva, sin el estado en memoria.
+    const nuevaInstancia = crearServicio();
+    const resultado = await nuevaInstancia.recuperar(token);
+
+    // THEN: recupera los valores persistidos de la sesión anterior.
+    expect(resultado).toEqual({
+      estado: estadoGuardado,
+      origen: 'PERSISTIDO',
+      aviso: null,
     });
   });
 
