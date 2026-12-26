@@ -1,0 +1,89 @@
+// Prueba de aceptación de la HU30 · Recuperar estado de la aplicación
+
+// ###### BLOQUE 1 ###### Imports
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import {
+  prepararBaseDatosPruebas,
+  type BaseDatosPruebas,
+} from '../support/base-datos-pruebas.js';
+import {
+  crearSesion,
+  crearUsuario,
+  vaciarBaseDatos,
+} from '../support/datos-pruebas.js';
+
+import type { EstadoAplicacion } from '../../src/estado/domain/estado-aplicacion.js';
+import { EstadoService } from '../../src/estado/application/estado.service.js';
+import { PrismaEstadoRepository } from '../../src/estado/infrastructure/prisma-estado.repository.js';
+
+import { SesionService } from '../../src/usuarios/application/sesion.service.js';
+import { PrismaUsuarioRepository } from '../../src/usuarios/infrastructure/prisma-usuario.repository.js';
+import { PrismaSesionRepository } from '../../src/usuarios/infrastructure/prisma-sesion.repository.js';
+import { Argon2Cifrador } from '../../src/usuarios/infrastructure/argon2-cifrador.js';
+import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memoria-registro-procesos.js';
+
+describe('HU30 · Recuperar estado de la aplicación', () => {
+  // ###### BLOQUE 2 ###### Preparación
+  let bd: BaseDatosPruebas;
+  let servicio: EstadoService;
+
+  // Valores exclusivos de las pruebas, pendientes de los definitivos del equipo.
+  const estadoInicial: EstadoAplicacion = {
+    tema: 'claro',
+    idioma: 'es',
+    metodoPredeterminado: 'A_PIE',
+    idVehiculoPredeterminado: null,
+    mapa: {
+      latitud: 40.4469,
+      longitud: -3.7037,
+      zoom: 12,
+    },
+  };
+
+  beforeAll(async () => {
+    bd = await prepararBaseDatosPruebas();
+  });
+
+  beforeEach(async () => {
+    await vaciarBaseDatos(bd.prisma);
+
+    const sesiones = new SesionService(
+      new PrismaUsuarioRepository(bd.prisma),
+      new PrismaSesionRepository(bd.prisma),
+      new Argon2Cifrador(),
+      new MemoriaRegistroProcesos(),
+    );
+
+    servicio = new EstadoService(
+      sesiones,
+      new PrismaEstadoRepository(bd.prisma),
+      structuredClone(estadoInicial),
+    );
+  });
+
+  afterAll(async () => {
+    if (bd) {
+      await bd.cerrar();
+    }
+  });
+
+  // ###### BLOQUE 3 ###### Escenarios
+  it('EI30.1 · en el primer uso carga la configuración inicial sin aviso', async () => {
+    // GIVEN: usuario con sesión iniciada y sin estado persistido.
+    const usuario = await crearUsuario(bd.prisma, {
+      correo: 'ana@gmail.com',
+    });
+    const token = await crearSesion(bd.prisma, usuario.id);
+
+    // WHEN: inicia la aplicación.
+    const resultado = await servicio.recuperar(token);
+
+    // THEN: recibe la configuración inicial sin avisos de error.
+    expect(resultado).toEqual({
+      estado: estadoInicial,
+      origen: 'INICIAL',
+      aviso: null,
+    });
+  });
+});
