@@ -10,6 +10,10 @@ export class PersistirEstadoObserver implements ObservadorEstado {
   ) {}
 
   async actualizar(estado: EstadoAplicacion): Promise<void> {
-    throw new Error('No implementado (HU30)');
+    // Guarda una copia del estado con la versión del formato actual.
+    await this.repositorio.guardar(this.idUsuario, {
+      version: 1,
+      estado: structuredClone(estado),
+    });
   }
 }
