@@ -156,7 +156,7 @@ describe('HU10 · Asignar alias a un lugar de interés', () => {
     expect(await buscarLugar(lugar.id)).toMatchObject({ alias: 'Casa', favorito: true });
   });
 
-  it('EV10.5 · acepta un alias con la longitud máxima permitida (50 caracteres)', async () => {
+  it('EV10.5 · acepta un alias con la longitud máxima permitida (30 caracteres)', async () => {
     // GIVEN: usuario con sesión iniciada y un lugar sin alias
     const { usuario, token } = await usuarioConSesion();
     const lugar = await crearLugar(bd.prisma, usuario.id, {
@@ -164,9 +164,9 @@ describe('HU10 · Asignar alias a un lugar de interés', () => {
       latitud: 39.773534,
       longitud: -0.153659,
     });
-    const aliasMaximo = 'A'.repeat(50);
+    const aliasMaximo = 'A'.repeat(30);
 
-    // WHEN: asigna un alias de exactamente 50 caracteres
+    // WHEN: asigna un alias de exactamente 30 caracteres
     const actualizado = await servicio.asignarAlias(token, lugar.id, aliasMaximo);
 
     // THEN: el alias queda guardado correctamente
@@ -227,7 +227,7 @@ describe('HU10 · Asignar alias a un lugar de interés', () => {
     expect((await buscarLugar(lugar.id))?.alias).toBe('Casa');
   });
 
-  it('EI10.3 · rechaza un alias más largo que el máximo permitido (51 caracteres)', async () => {
+  it('EI10.3 · rechaza un alias más largo que el máximo permitido (31 caracteres)', async () => {
     // GIVEN: usuario con sesión iniciada y un lugar sin alias
     const { usuario, token } = await usuarioConSesion();
     const lugar = await crearLugar(bd.prisma, usuario.id, {
@@ -236,9 +236,9 @@ describe('HU10 · Asignar alias a un lugar de interés', () => {
       longitud: -0.153659,
     });
 
-    // WHEN + THEN: supera los 50 caracteres y lanza InvalidAliasException
+    // WHEN + THEN: supera los 30 caracteres y lanza InvalidAliasException
     await expect(
-      servicio.asignarAlias(token, lugar.id, 'A'.repeat(51)),
+      servicio.asignarAlias(token, lugar.id, 'A'.repeat(31)),
     ).rejects.toThrow(InvalidAliasException);
     expect((await buscarLugar(lugar.id))?.alias).toBeNull();
   });

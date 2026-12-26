@@ -8,9 +8,11 @@ import type { LugarRepository } from './ports/lugar.repository.js';
 import type { Geocodificador } from './ports/geocodificador.js';
 import type { SesionService } from '../../usuarios/application/sesion.service.js';
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js';
-import { CoordinatesOutOfBoundsException, InvalidCoordinatesException, NoPlacesOfInterestException, PlaceAlreadyAddedException, GeocodingUnavailableException, InvalidToponymException } from '../domain/excepciones.js';
+import { CoordinatesOutOfBoundsException, InvalidCoordinatesException, NoPlacesOfInterestException, PlaceAlreadyAddedException, GeocodingUnavailableException, InvalidToponymException, AliasAlreadyInUseException, InvalidAliasException, PlaceNotFoundException} from '../domain/excepciones.js';
 
 // ###### BLOQUE 2 ###### La clase
+const LONGITUD_MAXIMA_ALIAS = 30;
+const REGEX_ALIAS_VALIDO = /^[\p{L}\p{N}\s-]+$/u;
 export class LugaresService {
   constructor(
     private readonly lugares: LugarRepository, // Para guardar y leer lugares
@@ -122,6 +124,43 @@ export class LugaresService {
     idLugar: string,
     alias: string | null,
   ): Promise<Lugar> {
-    throw new Error('No implementado (HU10)');
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const lugar = await this.lugares.buscarPorId(idLugar);
+    if (!lugar || lugar.idUsuario !== usuario.id) {
+      throw new PlaceNotFoundException();
+    }
+
+    //Si llega null, se quita el alias conservando el resto de campos
+    if (alias === null) {
+      return this.lugares.actualizar({ ...lugar, alias: null });
+    }
+
+    //Validar formato y longitud del alias
+    if (typeof alias !== 'string') {
+      throw new InvalidAliasException();
+    }
+
+    const aliasLimpio = alias.trim();
+    if (
+      aliasLimpio.length === 0 ||
+      aliasLimpio.length > LONGITUD_MAXIMA_ALIAS ||
+      !REGEX_ALIAS_VALIDO.test(aliasLimpio)
+    ) {
+      throw new InvalidAliasException();
+    }
+
+    //Comprobar que no está repetido
+    const lugaresUsuario = await this.lugares.listarDeUsuario(usuario.id);
+    const aliasDuplicado = lugaresUsuario.some(
+      (otro) =>
+        otro.id !== lugar.id &&
+        otro.alias !== null &&
+        otro.alias.toLowerCase() === aliasLimpio.toLowerCase(),
+    );
+    if (aliasDuplicado) {
+      throw new AliasAlreadyInUseException();
+    }
+
+    return this.lugares.actualizar({ ...lugar, alias: aliasLimpio });
   }
 }
