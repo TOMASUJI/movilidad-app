@@ -88,4 +88,31 @@ describe('EstadoAplicacionObservable', () => {
     expect(actualizarSegundo).toHaveBeenCalledTimes(1);
     expect(actualizarSegundo).toHaveBeenCalledWith(nuevoEstado);
   });
+
+  it('restaura el estado sin notificar a los observadores', () => {
+    // GIVEN: un observable con un observador suscrito.
+    const observable = new EstadoAplicacionObservable(
+      structuredClone(estadoInicial),
+    );
+
+    const actualizar = vi.fn(async (_estado: EstadoAplicacion) => {});
+    observable.suscribir({ actualizar });
+
+    const estadoRecuperado: EstadoAplicacion = {
+      ...structuredClone(estadoInicial),
+      tema: 'oscuro',
+      mapa: {
+        latitud: 39.9864,
+        longitud: -0.0513,
+        zoom: 16,
+      },
+    };
+
+    // WHEN: restaura un estado previamente guardado.
+    observable.restaurar(estadoRecuperado);
+
+    // THEN: aplica los valores sin provocar otro guardado.
+    expect(observable.obtenerEstado()).toEqual(estadoRecuperado);
+    expect(actualizar).not.toHaveBeenCalled();
+  });
 });
