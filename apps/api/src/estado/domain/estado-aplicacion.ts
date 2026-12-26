@@ -4,7 +4,6 @@ import type { ModoTransporte } from '../../rutas/domain/ruta.js';
 // Los contenidos (lugares, vehículos y rutas) permanecen en sus propias tablas.
 export interface EstadoAplicacion {
   tema: string;
-  idioma: string;
   metodoPredeterminado: ModoTransporte;
 
   // Referencia al vehículo elegido; null si no hay ninguno.

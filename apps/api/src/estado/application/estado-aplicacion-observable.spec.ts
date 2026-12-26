@@ -7,7 +7,6 @@ import type { ObservadorEstado } from './ports/observador-estado.js';
 describe('EstadoAplicacionObservable', () => {
   const estadoInicial: EstadoAplicacion = {
     tema: 'claro',
-    idioma: 'es',
     metodoPredeterminado: 'A_PIE',
     idVehiculoPredeterminado: null,
     mapa: {
@@ -78,7 +77,7 @@ describe('EstadoAplicacionObservable', () => {
 
     const nuevoEstado: EstadoAplicacion = {
       ...structuredClone(estadoInicial),
-      idioma: 'ca',
+      tema: 'oscuro',
     };
 
     await observable.actualizar(nuevoEstado);

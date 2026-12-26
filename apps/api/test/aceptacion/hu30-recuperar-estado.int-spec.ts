@@ -39,7 +39,6 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
   // Valores exclusivos de las pruebas, pendientes de los definitivos del equipo.
   const estadoInicial: EstadoAplicacion = {
     tema: 'claro',
-    idioma: 'es',
     metodoPredeterminado: 'A_PIE',
     idVehiculoPredeterminado: null,
     mapa: {
@@ -268,7 +267,6 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     const estadoGuardado: EstadoAplicacion = {
       ...structuredClone(estadoInicial),
       tema: 'oscuro',
-      idioma: 'ca',
       metodoPredeterminado: 'BICICLETA',
       mapa: {
         latitud: 39.9864,
@@ -306,7 +304,6 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     const estadoAna: EstadoAplicacion = {
       ...structuredClone(estadoInicial),
       tema: 'oscuro',
-      idioma: 'ca',
       mapa: {
         latitud: 39.9864,
         longitud: -0.0513,
@@ -317,7 +314,6 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     const estadoManolo: EstadoAplicacion = {
       ...structuredClone(estadoInicial),
       tema: 'claro',
-      idioma: 'es',
       metodoPredeterminado: 'BICICLETA',
       mapa: {
         latitud: 40.4147,
