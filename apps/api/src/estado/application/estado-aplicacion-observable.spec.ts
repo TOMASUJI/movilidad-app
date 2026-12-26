@@ -115,4 +115,55 @@ describe('EstadoAplicacionObservable', () => {
     expect(observable.obtenerEstado()).toEqual(estadoRecuperado);
     expect(actualizar).not.toHaveBeenCalled();
   });
+
+  it('espera a que termine el observador antes de completar la actualización', async () => {
+    // GIVEN: un observador cuyo guardado podemos finalizar manualmente.
+    const observable = new EstadoAplicacionObservable(
+      structuredClone(estadoInicial),
+    );
+
+    let finalizarGuardado!: () => void;
+    const guardadoPendiente = new Promise<void>((resolve) => {
+      finalizarGuardado = resolve;
+    });
+
+    let confirmarInicio!: () => void;
+    const guardadoIniciado = new Promise<void>((resolve) => {
+      confirmarInicio = resolve;
+    });
+
+    observable.suscribir({
+      async actualizar() {
+        confirmarInicio();
+        await guardadoPendiente;
+      },
+    });
+
+    let actualizacionTerminada = false;
+
+    const actualizacion = observable
+      .actualizar({
+        ...structuredClone(estadoInicial),
+        tema: 'oscuro',
+      })
+      .then(() => {
+        actualizacionTerminada = true;
+      });
+
+    // WHEN: el observador ha empezado, pero todavía no ha terminado.
+    await guardadoIniciado;
+
+    // Dejamos ejecutar las continuaciones de las promesas.
+    await Promise.resolve();
+    await Promise.resolve();
+
+    // THEN: actualizar() sigue pendiente hasta finalizar el guardado.
+    const terminoAntesDelGuardado = actualizacionTerminada;
+
+    finalizarGuardado();
+    await actualizacion;
+
+    expect(terminoAntesDelGuardado).toBe(false);
+    expect(actualizacionTerminada).toBe(true);
+  });
 });
