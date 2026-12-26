@@ -16,7 +16,7 @@ export class EstadoService {
   ) {}
 
   // Recupera el estado guardado o utiliza la configuración inicial.
-    async recuperar(token: string): Promise<ResultadoRecuperacion> {
+  async recuperar(token: string): Promise<ResultadoRecuperacion> {
     const usuario = await this.sesiones.usuarioDeSesion(token);
 
     let datos: unknown;
@@ -37,6 +37,30 @@ export class EstadoService {
         estado: structuredClone(this.estadoInicial),
         origen: 'INICIAL',
         aviso: null,
+      };
+    }
+
+    // Comprueba la estructura mínima antes de consultar la versión.
+    if (
+      typeof datos !== 'object' ||
+      Array.isArray(datos) ||
+      !('version' in datos) ||
+      typeof datos.version !== 'number' ||
+      !Number.isInteger(datos.version)
+    ) {
+      return {
+        estado: structuredClone(this.estadoInicial),
+        origen: 'INICIAL',
+        aviso: 'DATOS_CORRUPTOS',
+      };
+    }
+
+    // Actualmente solo sabemos recuperar documentos de la versión 1.
+    if (datos.version !== 1) {
+      return {
+        estado: structuredClone(this.estadoInicial),
+        origen: 'INICIAL',
+        aviso: 'VERSION_INCOMPATIBLE',
       };
     }
 
