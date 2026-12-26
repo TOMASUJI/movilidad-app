@@ -25,7 +25,16 @@ export class PrismaLugarRepository implements LugarRepository {
   }
 
   buscarPorId(id: string): Promise<Lugar | null> {
-    throw new Error('No implementado (HU09).');
+    return this.prisma.lugar.findUnique({where: { id}});
+  }
+
+  async usadoEnRutaGuardada(idLugar: string): Promise<boolean> {
+    const rutas = await this.prisma.ruta.count({
+      where: {
+        OR: [{ idOrigen: idLugar }, { idDestino: idLugar }],
+      },
+    });
+    return rutas > 0;
   }
 
   async actualizar(lugar: Lugar): Promise<Lugar> {
@@ -33,6 +42,6 @@ export class PrismaLugarRepository implements LugarRepository {
   }
 
   async eliminar(id: string): Promise<void> {
-    throw new Error('No implementado (HU09)');
+    await this.prisma.lugar.delete({ where: { id } });
   }
 }
