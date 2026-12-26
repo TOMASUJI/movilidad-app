@@ -8,6 +8,7 @@ import {
   type BaseDatosPruebas,
 } from '../support/base-datos-pruebas.js';
 import {
+  crearLugar,
   crearSesion,
   crearUsuario,
   crearVehiculo,
@@ -17,6 +18,8 @@ import {
 import type { EstadoAplicacion } from '../../src/estado/domain/estado-aplicacion.js';
 import { EstadoService } from '../../src/estado/application/estado.service.js';
 import { PrismaEstadoRepository } from '../../src/estado/infrastructure/prisma-estado.repository.js';
+import { PrismaLugarRepository } from '../../src/lugares/infrastructure/prisma-lugar.repository.js';
+import { PrismaVehiculoRepository } from '../../src/vehiculos/infrastructure/prisma-vehiculo.repository.js';
 
 import { SesionService } from '../../src/usuarios/application/sesion.service.js';
 import { PrismaUsuarioRepository } from '../../src/usuarios/infrastructure/prisma-usuario.repository.js';
@@ -74,22 +77,63 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
   });
 
   // ###### BLOQUE 3 ###### Escenarios
-  it('EI30.1 · en el primer uso carga la configuración inicial sin aviso', async () => {
-    // GIVEN: usuario con sesión iniciada y sin estado persistido.
+  it('EV30.1 · conserva los lugares y vehículos al recuperar el estado', async () => {
+    // GIVEN: usuario con contenidos y preferencias de un uso anterior.
     const usuario = await crearUsuario(bd.prisma, {
       correo: 'ana@gmail.com',
     });
     const token = await crearSesion(bd.prisma, usuario.id);
 
-    // WHEN: inicia la aplicación.
-    const resultado = await servicio.recuperar(token);
+    const casa = await crearLugar(bd.prisma, usuario.id, {
+      nombre: 'Cuatro Caminos',
+      alias: 'Casa',
+      latitud: 40.4469,
+      longitud: -3.7037,
+    });
 
-    // THEN: recibe la configuración inicial sin avisos de error.
+    const vehiculo = await crearVehiculo(bd.prisma, usuario.id, {
+      matricula: '1234QWR',
+      marca: 'Toyota',
+      modelo: 'Yaris',
+      motor: '1,5 L gasolina',
+      tipoMotor: 'GASOLINA',
+      consumo: 6,
+    });
+
+    const estadoGuardado: EstadoAplicacion = {
+      ...structuredClone(estadoInicial),
+      tema: 'oscuro',
+      metodoPredeterminado: 'COCHE',
+      idVehiculoPredeterminado: vehiculo.id,
+      mapa: {
+        latitud: 40.4147,
+        longitud: -3.6836,
+        zoom: 15,
+      },
+    };
+
+    await servicio.actualizar(token, estadoGuardado);
+
+    // WHEN: reinicia los servicios y consulta el estado y sus contenidos.
+    const resultado = await crearServicio().recuperar(token);
+
+    const lugares = await new PrismaLugarRepository(bd.prisma).listarDeUsuario(
+      usuario.id,
+    );
+
+    const vehiculos = await new PrismaVehiculoRepository(
+      bd.prisma,
+    ).listarDeUsuario(usuario.id);
+
+    // THEN: recupera las preferencias y los contenidos permanecen intactos.
     expect(resultado).toEqual({
-      estado: estadoInicial,
-      origen: 'INICIAL',
+      estado: estadoGuardado,
+      origen: 'PERSISTIDO',
       aviso: null,
     });
+
+    expect(lugares).toEqual([casa]);
+    expect(vehiculos).toEqual([vehiculo]);
   });
 
   it('EV30.1 / EV30.4 · recupera las preferencias y la posición del mapa al reiniciar', async () => {
@@ -226,6 +270,24 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     expect(resultadoManolo).toEqual({
       estado: estadoManolo,
       origen: 'PERSISTIDO',
+      aviso: null,
+    });
+  });
+
+  it('EI30.1 · en el primer uso carga la configuración inicial sin aviso', async () => {
+    // GIVEN: usuario con sesión iniciada y sin estado persistido.
+    const usuario = await crearUsuario(bd.prisma, {
+      correo: 'ana@gmail.com',
+    });
+    const token = await crearSesion(bd.prisma, usuario.id);
+
+    // WHEN: inicia la aplicación.
+    const resultado = await servicio.recuperar(token);
+
+    // THEN: recibe la configuración inicial sin avisos de error.
+    expect(resultado).toEqual({
+      estado: estadoInicial,
+      origen: 'INICIAL',
       aviso: null,
     });
   });
