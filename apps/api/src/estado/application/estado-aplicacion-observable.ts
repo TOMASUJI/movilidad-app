@@ -1,31 +1,40 @@
 import type { EstadoAplicacion } from '../domain/estado-aplicacion.js';
 import type { ObservadorEstado } from './ports/observador-estado.js';
 
-// Mantiene el estado de un usuario y comunica sus cambios a los observadores.
+// Cada instancia mantiene el estado de un único usuario.
 export class EstadoAplicacionObservable {
+  private estado: EstadoAplicacion;
+  private readonly observadores = new Set<ObservadorEstado>();
+
   constructor(estadoInicial: EstadoAplicacion) {
-    throw new Error('No implementado (HU30)');
+    this.estado = structuredClone(estadoInicial);
   }
 
   suscribir(observador: ObservadorEstado): void {
-    throw new Error('No implementado (HU30)');
+    this.observadores.add(observador);
   }
 
   desuscribir(observador: ObservadorEstado): void {
-    throw new Error('No implementado (HU30)');
+    this.observadores.delete(observador);
   }
 
   obtenerEstado(): EstadoAplicacion {
-    throw new Error('No implementado (HU30)');
+    // Impide modificar el estado interno desde fuera del observable.
+    return structuredClone(this.estado);
   }
 
-  // Los cambios deberán notificarse esperando a todos los observadores.
   async actualizar(estado: EstadoAplicacion): Promise<void> {
-    throw new Error('No implementado (HU30)');
+    this.estado = structuredClone(estado);
+    const instantanea = this.obtenerEstado();
+
+    // Espera las notificaciones y propaga cualquier fallo del observador.
+    for (const observador of this.observadores) {
+      await observador.actualizar(structuredClone(instantanea));
+    }
   }
 
-  // Recuperar el estado inicial no debe provocar que vuelva a guardarse.
   restaurar(estado: EstadoAplicacion): void {
-    throw new Error('No implementado (HU30)');
+    // Cargar datos existentes no debe disparar otro guardado.
+    this.estado = structuredClone(estado);
   }
 }
