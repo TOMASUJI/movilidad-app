@@ -177,11 +177,13 @@ export class RutasService {
     // 3. Si el método es COCHE, exigir vehículo válido del usuario
     let vehiculoSeleccionado: Vehiculo | undefined;
     if (datos.modo === 'COCHE') {
-      if (!idVehiculo?.trim()) {
+            // HU28: si no se elige vehículo, se usa el vehículo por defecto del usuario
+      const idElegido = idVehiculo?.trim() ? idVehiculo : usuario.idVehiculoDefecto;
+      if (!idElegido) {
         throw new NoVehicleSelectedException();
       }
       const vehiculosUsuario = await this.vehiculos.listarDeUsuario(usuario.id);
-      vehiculoSeleccionado = vehiculosUsuario.find((v) => v.id === idVehiculo);
+      vehiculoSeleccionado = vehiculosUsuario.find((v) => v.id === idElegido);
       if (!vehiculoSeleccionado) {
         throw new NoVehicleSelectedException();
       }
