@@ -39,8 +39,6 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
   // Valores exclusivos de las pruebas, pendientes de los definitivos del equipo.
   const estadoInicial: EstadoAplicacion = {
     tema: 'claro',
-    metodoPredeterminado: 'A_PIE',
-    idVehiculoPredeterminado: null,
     mapa: {
       latitud: 40.4469,
       longitud: -3.7037,
@@ -107,8 +105,6 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     const estadoGuardado: EstadoAplicacion = {
       ...structuredClone(estadoInicial),
       tema: 'oscuro',
-      metodoPredeterminado: 'COCHE',
-      idVehiculoPredeterminado: vehiculo.id,
       mapa: {
         latitud: 40.4147,
         longitud: -3.6836,
@@ -209,55 +205,7 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     expect(rutas).toEqual([corta, rapida]);
   });
 
-  it('EV30.3 · recupera el vehículo y el método predeterminados', async () => {
-    // GIVEN: usuario con un vehículo seleccionado como predeterminado.
-    const usuario = await crearUsuario(bd.prisma, {
-      correo: 'ana@gmail.com',
-    });
-    const token = await crearSesion(bd.prisma, usuario.id);
-
-    const vehiculo = await crearVehiculo(bd.prisma, usuario.id, {
-      matricula: '1234QWR',
-      marca: 'Toyota',
-      modelo: 'Yaris',
-      motor: '1,5 L gasolina',
-      tipoMotor: 'GASOLINA',
-      consumo: 6,
-    });
-
-    const estadoGuardado: EstadoAplicacion = {
-      ...structuredClone(estadoInicial),
-      metodoPredeterminado: 'COCHE',
-      idVehiculoPredeterminado: vehiculo.id,
-    };
-
-    await servicio.actualizar(token, estadoGuardado);
-
-    // WHEN: vuelve a iniciar y recupera su estado.
-    const nuevaInstancia = crearServicio();
-    const resultado = await nuevaInstancia.recuperar(token);
-
-    // THEN: conserva el vehículo y el método elegidos.
-    expect(resultado).toEqual({
-      estado: estadoGuardado,
-      origen: 'PERSISTIDO',
-      aviso: null,
-    });
-
-    // El vehículo referenciado sigue perteneciendo al usuario.
-    expect(
-      await bd.prisma.vehiculo.findUnique({
-        where: { id: resultado.estado.idVehiculoPredeterminado! },
-      }),
-    ).toMatchObject({
-      id: vehiculo.id,
-      idUsuario: usuario.id,
-      marca: 'Toyota',
-      modelo: 'Yaris',
-    });
-  });
-
-  it('EV30.4 · recupera las preferencias y la posición del mapa al reiniciar', async () => {
+  it('EV30.3 · recupera las preferencias y la posición del mapa al reiniciar', async () => {
     // GIVEN: usuario autenticado que ha cambiado su configuración.
     const usuario = await crearUsuario(bd.prisma, {
       correo: 'ana@gmail.com',
@@ -267,7 +215,6 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     const estadoGuardado: EstadoAplicacion = {
       ...structuredClone(estadoInicial),
       tema: 'oscuro',
-      metodoPredeterminado: 'BICICLETA',
       mapa: {
         latitud: 39.9864,
         longitud: -0.0513,
@@ -289,7 +236,7 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     });
   });
 
-  it('EV30.5 · cada usuario recupera únicamente su propio estado', async () => {
+  it('EV30.4 · cada usuario recupera únicamente su propio estado', async () => {
     // GIVEN: dos usuarios con sesión iniciada y configuraciones diferentes.
     const ana = await crearUsuario(bd.prisma, {
       correo: 'ana@gmail.com',
@@ -314,7 +261,6 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     const estadoManolo: EstadoAplicacion = {
       ...structuredClone(estadoInicial),
       tema: 'claro',
-      metodoPredeterminado: 'BICICLETA',
       mapa: {
         latitud: 40.4147,
         longitud: -3.6836,
@@ -344,7 +290,7 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
     });
   });
 
-  it('EV30.6 · si la sesión se ha cerrado exige iniciar sesión de nuevo', async () => {
+  it('EV30.5 · si la sesión se ha cerrado exige iniciar sesión de nuevo', async () => {
     // GIVEN: usuario con estado persistido que posteriormente cierra sesión.
     const usuario = await crearUsuario(bd.prisma, {
       correo: 'ana@gmail.com',

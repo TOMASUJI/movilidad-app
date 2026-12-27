@@ -7,8 +7,6 @@ import type { ObservadorEstado } from './ports/observador-estado.js';
 describe('EstadoAplicacionObservable', () => {
   const estadoInicial: EstadoAplicacion = {
     tema: 'claro',
-    metodoPredeterminado: 'A_PIE',
-    idVehiculoPredeterminado: null,
     mapa: {
       latitud: 40.4469,
       longitud: -3.7037,

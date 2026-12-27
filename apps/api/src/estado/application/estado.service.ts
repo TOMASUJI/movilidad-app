@@ -102,15 +102,6 @@ export class EstadoService {
     if (
       !('tema' in datos) ||
       typeof datos.tema !== 'string' ||
-      !('metodoPredeterminado' in datos) ||
-      !['COCHE', 'A_PIE', 'BICICLETA'].includes(
-        String(datos.metodoPredeterminado),
-      ) ||
-      !('idVehiculoPredeterminado' in datos) ||
-      !(
-        datos.idVehiculoPredeterminado === null ||
-        typeof datos.idVehiculoPredeterminado === 'string'
-      ) ||
       !('mapa' in datos)
     ) {
       return false;
