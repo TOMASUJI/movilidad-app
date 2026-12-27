@@ -1,5 +1,3 @@
-import type { ModoTransporte } from '../../rutas/domain/ruta.js';
-
 // Preferencias y vista del mapa que recuperaremos al iniciar.
 // Los contenidos (lugares, vehículos y rutas) permanecen en sus propias tablas.
 export interface EstadoAplicacion {
