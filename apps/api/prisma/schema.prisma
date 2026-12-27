@@ -22,10 +22,17 @@ model Usuario {
   creadoEn          DateTime   @default(now()) @map("creado_en")
 
   sesiones          Sesion[]                                                          // Un usuario tiene 0..* sesiones
-  vehiculos         Vehiculo[]                                                        // Un usuario tiene 0..* vehículos
+  vehiculos         Vehiculo[] @relation("VehiculosDelUsuario")                       // Un usuario tiene 0..* vehículos
   lugares           Lugar[]                                                           // Un usuario tiene 0..* lugares
   rutas Ruta[]
   estadoAplicacion  EstadoUsuario?
+
+
+  // Preferencias (HU28 y HU29): null = sin preferencia
+  idVehiculoDefecto String?         @map("id_vehiculo_defecto") @db.Uuid
+  vehiculoDefecto   Vehiculo?       @relation("VehiculoPorDefecto", fields: [idVehiculoDefecto], references: [id], onDelete: SetNull)
+  modoDefecto       ModoTransporte? @map("modo_defecto")
+  tipoRutaDefecto   TipoRuta?       @map("tipo_ruta_defecto")
 
 
   @@map("usuarios")                                                                   // Nombre de la tabla en PostgreSQL
@@ -63,8 +70,9 @@ model Vehiculo {
   consumo   Float                                                         // L/100 km o kWh/100 km: admite decimales (6,5)
   favorito  Boolean   @default(false)                                      // Para la HU25 (iteración 3); ya lo dejamos creado
 
-  usuario   Usuario   @relation(fields: [idUsuario], references: [id], onDelete: Cascade)
+  usuario   Usuario   @relation("VehiculosDelUsuario", fields: [idUsuario], references: [id], onDelete: Cascade)
   rutas Ruta[]
+  usuariosConEsteVehiculoPorDefecto Usuario[] @relation("VehiculoPorDefecto")
 
 
   @@unique([idUsuario, matricula])                                         // Un usuario no puede repetir matrícula, pero dos usuarios sí pueden tener el mismo coche
