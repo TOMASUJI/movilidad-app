@@ -6,6 +6,8 @@ import type { SesionService } from '../../usuarios/application/sesion.service.js
 import type { UsuarioRepository } from '../../usuarios/application/ports/usuario.repository.js';
 import type { Usuario } from '../../usuarios/domain/usuario.js';
 import type { VehiculoRepository } from '../../vehiculos/application/ports/vehiculo.repository.js';
+import { VehicleNotRegisteredException } from '../../vehiculos/domain/excepciones.js';
+
 
 export class PreferenciasService {
   constructor(
@@ -16,7 +18,16 @@ export class PreferenciasService {
 
   // HU28: fija el vehículo que se usará al calcular rutas si no se elige otro
   async establecerVehiculoPorDefecto(token: string, idVehiculo: string): Promise<Usuario> {
-    throw new Error('No implementado (HU28)');
+        const usuario = await this.sesion.usuarioDeSesion(token);   // 1. ¿quién es? (sin sesión → NotLoggedInUserException)
+    const vehiculo = await this.vehiculos.buscarPorId(idVehiculo);
+
+    // 2. El vehículo tiene que existir y ser suyo
+    if (!vehiculo || vehiculo.idUsuario !== usuario.id) {
+      throw new VehicleNotRegisteredException();
+    }
+
+    // 3. Guardamos la preferencia: el mismo usuario con idVehiculoDefecto cambiado
+    return this.usuarios.actualizar({ ...usuario, idVehiculoDefecto: vehiculo.id });
   }
 
   // HU29: fija el tipo de ruta (rápida, corta, económica o ecológica) por defecto
