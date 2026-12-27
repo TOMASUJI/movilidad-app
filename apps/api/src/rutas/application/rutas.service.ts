@@ -20,6 +20,7 @@ import type {
   RutaEconomicaCalculada,
   SolicitudCosteRuta,
   SolicitudRuta,
+  TipoRuta,
 } from '../domain/ruta.js';
 
 import {
@@ -379,5 +380,10 @@ export class RutasService {
     });
 
     return evaluadas[0]!;
+  }
+
+  // HU29 · Calcula una ruta aplicando el tipo indicado o el tipo por defecto del usuario (RAPIDA si es null)
+  async calcularRutaSegunPreferencia(token: string, datos: SolicitudRuta, tipo?: TipoRuta, idVehiculo?: string): Promise<RutaCalculada> {
+    throw new Error('No implementado (HU29)');
   }
 }
