@@ -37,6 +37,9 @@ export class PrismaUsuarioRepository implements UsuarioRepository{
         nombre: usuario.nombre,
         telefono: usuario.telefono,
         ciudad: usuario.ciudad,
+        idVehiculoDefecto: usuario.idVehiculoDefecto,
+        modoDefecto: usuario.modoDefecto,
+        tipoRutaDefecto: usuario.tipoRutaDefecto,
       },
     });
   }
