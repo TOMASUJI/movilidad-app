@@ -1,0 +1,132 @@
+// Prueba de aceptación de la HU31 · Recuperar tras un cierre involuntario
+
+// ###### BLOQUE 1 ###### Imports
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import {
+  prepararBaseDatosPruebas,
+  type BaseDatosPruebas,
+} from '../support/base-datos-pruebas.js';
+import {
+  crearSesion,
+  crearUsuario,
+  vaciarBaseDatos,
+} from '../support/datos-pruebas.js';
+
+import type { EstadoAplicacion } from '../../src/estado/domain/estado-aplicacion.js';
+import type { EstadoRepository } from '../../src/estado/application/ports/estado.repository.js';
+import { EstadoService } from '../../src/estado/application/estado.service.js';
+import { PrismaEstadoRepository } from '../../src/estado/infrastructure/prisma-estado.repository.js';
+
+import { SesionService } from '../../src/usuarios/application/sesion.service.js';
+import { PrismaUsuarioRepository } from '../../src/usuarios/infrastructure/prisma-usuario.repository.js';
+import { PrismaSesionRepository } from '../../src/usuarios/infrastructure/prisma-sesion.repository.js';
+import { Argon2Cifrador } from '../../src/usuarios/infrastructure/argon2-cifrador.js';
+import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memoria-registro-procesos.js';
+
+describe('HU31 · Recuperar tras un cierre involuntario', () => {
+  // ###### BLOQUE 2 ###### Preparación
+  let bd: BaseDatosPruebas;
+
+  const estadoInicial: EstadoAplicacion = {
+    tema: 'claro',
+    mapa: {
+      latitud: 40.4469,
+      longitud: -3.7037,
+      zoom: 12,
+    },
+  };
+
+  function crearServicio(
+    repositorio: EstadoRepository = new PrismaEstadoRepository(bd.prisma),
+  ): EstadoService {
+    const sesiones = new SesionService(
+      new PrismaUsuarioRepository(bd.prisma),
+      new PrismaSesionRepository(bd.prisma),
+      new Argon2Cifrador(),
+      new MemoriaRegistroProcesos(),
+    );
+
+    return new EstadoService(
+      sesiones,
+      repositorio,
+      structuredClone(estadoInicial),
+    );
+  }
+
+  beforeAll(async () => {
+    bd = await prepararBaseDatosPruebas();
+  });
+
+  beforeEach(async () => {
+    await vaciarBaseDatos(bd.prisma);
+  });
+
+  afterAll(async () => {
+    if (bd) {
+      await bd.cerrar();
+    }
+  });
+
+  // ###### BLOQUE 3 ###### Escenarios
+  it('EI31.4 · si falla un nuevo guardado recupera el último estado persistido válido', async () => {
+    // GIVEN: usuario con un estado guardado correctamente.
+    const usuario = await crearUsuario(bd.prisma, {
+      correo: 'ana@gmail.com',
+    });
+    const token = await crearSesion(bd.prisma, usuario.id);
+
+    const ultimoEstadoValido: EstadoAplicacion = {
+      tema: 'oscuro',
+      mapa: {
+        latitud: 39.9864,
+        longitud: -0.0513,
+        zoom: 16,
+      },
+    };
+
+    await crearServicio().actualizar(token, ultimoEstadoValido);
+
+    const repositorioReal = new PrismaEstadoRepository(bd.prisma);
+    const falloGuardado = new Error('Guardado interrumpido');
+
+    const repositorioConFallo: EstadoRepository = {
+      cargar(idUsuario) {
+        return repositorioReal.cargar(idUsuario);
+      },
+
+      async guardar() {
+        throw falloGuardado;
+      },
+    };
+
+    const cambioNoGuardado: EstadoAplicacion = {
+      tema: 'claro',
+      mapa: {
+        latitud: 40.4147,
+        longitud: -3.6836,
+        zoom: 18,
+      },
+    };
+
+    // WHEN: el siguiente guardado falla y la aplicación vuelve a iniciarse.
+    await expect(
+      crearServicio(repositorioConFallo).actualizar(token, cambioNoGuardado),
+    ).rejects.toThrow(falloGuardado);
+
+    const nuevaInstancia = crearServicio();
+    const resultado = await nuevaInstancia.recuperar(token);
+
+    // THEN: recupera el estado anterior, sin incorporar el cambio fallido.
+    expect(resultado).toEqual({
+      estado: ultimoEstadoValido,
+      origen: 'PERSISTIDO',
+      aviso: null,
+    });
+
+    expect(await repositorioReal.cargar(usuario.id)).toEqual({
+      version: 1,
+      estado: ultimoEstadoValido,
+    });
+  });
+});
