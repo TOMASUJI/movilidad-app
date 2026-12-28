@@ -79,3 +79,10 @@ export class FavoriteLimitExceededException extends Error {
   }
 }
 
+// HU28: el vehículo no está entre los vehículos registrados del usuario
+export class VehicleNotRegisteredException extends Error {
+  constructor() {
+    super('El vehículo no está registrado.');
+    this.name = 'VehicleNotRegisteredException';
+  }
+}

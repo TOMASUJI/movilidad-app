@@ -9,6 +9,8 @@ import type { RegistroProcesos } from '../application/ports/registro-procesos.js
 interface Proceso {              // Sin export: solo se usa dentro de este archivo (como una clase privada en Java)
   idUsuario: string;
   idVehiculo: string | null;     // null = proceso sin vehículo (por ejemplo, a pie)
+  idLugarOrigen: string | null;
+  idLugarDestino: string | null;
 }
 
 // ###### BLOQUE 2 ###### La clase
@@ -17,9 +19,19 @@ export class MemoriaRegistroProcesos implements RegistroProcesos {
 
     // ###### BLOQUE 3 ###### Apuntar y quitar procesos
 
-  async iniciar(idUsuario: string, idVehiculo?: string): Promise<string> {
+  async iniciar(
+    idUsuario: string,
+    idVehiculo?: string,
+    idLugarOrigen?: string,
+    idLugarDestino?: string,
+  ): Promise<string> {
     const id = randomUUID();
-    this.procesos.set(id, { idUsuario, idVehiculo: idVehiculo ?? null });   // set = put de Java
+    this.procesos.set(id, {
+      idUsuario,
+      idVehiculo: idVehiculo ?? null,
+      idLugarOrigen: idLugarOrigen ?? null,
+      idLugarDestino: idLugarDestino ?? null,
+    });
     return id;
   }
 
@@ -35,5 +47,17 @@ export class MemoriaRegistroProcesos implements RegistroProcesos {
 
   async vehiculoEnUso(idVehiculo: string): Promise<boolean> {
     return [...this.procesos.values()].some((p) => p.idVehiculo === idVehiculo);
+  }
+
+  async lugarEnUso(idLugar: string, idUsuario?: string): Promise<boolean> {
+    return [...this.procesos.values()].some((p) =>
+      p.idLugarOrigen === idLugar ||
+      p.idLugarDestino === idLugar ||
+      (
+        p.idLugarOrigen === null &&
+        p.idLugarDestino === null &&
+        (idUsuario === undefined || p.idUsuario === idUsuario)
+      )
+    );
   }
 }

@@ -8,7 +8,7 @@ import type { LugarRepository } from './ports/lugar.repository.js';
 import type { Geocodificador } from './ports/geocodificador.js';
 import type { SesionService } from '../../usuarios/application/sesion.service.js';
 import type { RegistroProcesos } from '../../procesos/application/ports/registro-procesos.js';
-import { CoordinatesOutOfBoundsException, InvalidCoordinatesException, NoPlacesOfInterestException, PlaceAlreadyAddedException, GeocodingUnavailableException, InvalidToponymException, AliasAlreadyInUseException, InvalidAliasException, PlaceNotFoundException} from '../domain/excepciones.js';
+import { CoordinatesOutOfBoundsException, InvalidCoordinatesException, NoPlacesOfInterestException, PlaceAlreadyAddedException, GeocodingUnavailableException, InvalidToponymException, PlaceInSavedRouteException, PlaceNotFoundException, UsingPlaceException, AliasAlreadyInUseException, InvalidAliasException} from '../domain/excepciones.js';
 
 // ###### BLOQUE 2 ###### La clase
 const LONGITUD_MAXIMA_ALIAS = 30;
@@ -114,8 +114,23 @@ export class LugaresService {
   }
 
   // HU09: elimina un lugar del usuario logueado si no se está usando
-  async eliminar(token: string, idLugar: string): Promise<void> {
-    throw new Error('No implementado (HU09)');
+  async eliminarLugar(token: string, idLugar: string): Promise<void> {
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const lugar = await this.lugares.buscarPorId(idLugar);
+
+    if (!lugar || lugar.idUsuario !== usuario.id) {
+      throw new PlaceNotFoundException();
+    }
+
+    if (await this.procesos.lugarEnUso(idLugar, usuario.id)) {
+      throw new UsingPlaceException();
+    }
+
+    if (await this.lugares.usadoEnRutaGuardada(idLugar)) {
+      throw new PlaceInSavedRouteException();
+    }
+
+    await this.lugares.eliminar(idLugar);
   }
 
   // HU10: pone un alias ("Casa", "Trabajo") a un lugar del usuario logueado

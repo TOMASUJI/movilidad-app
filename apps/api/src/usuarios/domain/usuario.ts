@@ -1,6 +1,8 @@
 // Entidades del dominio de usuarios (R1): qué es un usuario y qué es una sesión para nuestra app.
 // TypeScript puro: no importa nada de Prisma ni de NestJS (es el núcleo de la arquitectura hexagonal).
 
+import type { ModoTransporte, TipoRuta } from '../../rutas/domain/ruta.js';
+
 // ###### BLOQUE 1 ###### El usuario
 export interface Usuario {
   id: string;
@@ -9,6 +11,9 @@ export interface Usuario {
   nombre: string | null;         // null = todavía no lo ha rellenado (lo hará en la HU03)
   telefono: string | null;
   ciudad: string | null;
+  idVehiculoDefecto: string | null;   // HU28: vehículo que se usa si no se elige otro
+  modoDefecto: ModoTransporte | null; // HU28: método de transporte por defecto
+  tipoRutaDefecto: TipoRuta | null;   // HU29: tipo de ruta por defecto
 }
 
 // ###### BLOQUE 2 ###### La sesión
