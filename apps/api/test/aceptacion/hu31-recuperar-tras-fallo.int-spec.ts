@@ -16,6 +16,7 @@ import {
 import type { EstadoAplicacion } from '../../src/estado/domain/estado-aplicacion.js';
 import type { EstadoRepository } from '../../src/estado/application/ports/estado.repository.js';
 import { EstadoService } from '../../src/estado/application/estado.service.js';
+import { EstadoAplicacionObservable } from '../../src/estado/application/estado-aplicacion-observable.js';
 import { PrismaEstadoRepository } from '../../src/estado/infrastructure/prisma-estado.repository.js';
 
 import { SesionService } from '../../src/usuarios/application/sesion.service.js';
@@ -69,6 +70,50 @@ describe('HU31 · Recuperar tras un cierre involuntario', () => {
   });
 
   // ###### BLOQUE 3 ###### Escenarios
+
+  it('EI31.1 · pierde los cambios en memoria y recupera únicamente lo persistido', async () => {
+    // GIVEN: un estado guardado y cambios posteriores que no se persisten.
+    const usuario = await crearUsuario(bd.prisma, {
+      correo: 'ana@gmail.com',
+    });
+    const token = await crearSesion(bd.prisma, usuario.id);
+
+    const estadoGuardado: EstadoAplicacion = {
+      tema: 'oscuro',
+      mapa: {
+        latitud: 39.9864,
+        longitud: -0.0513,
+        zoom: 16,
+      },
+    };
+
+    await crearServicio().actualizar(token, estadoGuardado);
+
+    // Sin observador de persistencia: estos cambios quedan solo en memoria.
+    const estadoEnMemoria = new EstadoAplicacionObservable(estadoGuardado);
+    const cambioNoGuardado: EstadoAplicacion = {
+      tema: 'claro',
+      mapa: {
+        latitud: 40.4147,
+        longitud: -3.6836,
+        zoom: 18,
+      },
+    };
+
+    await estadoEnMemoria.actualizar(cambioNoGuardado);
+    expect(estadoEnMemoria.obtenerEstado()).toEqual(cambioNoGuardado);
+
+    // WHEN: reinicia sin guardar los cambios que estaban en memoria.
+    const resultado = await crearServicio().recuperar(token);
+
+    // THEN: recupera exclusivamente el último estado persistido.
+    expect(resultado).toEqual({
+      estado: estadoGuardado,
+      origen: 'PERSISTIDO',
+      aviso: null,
+    });
+  });
+
   it('EI31.4 · si falla un nuevo guardado recupera el último estado persistido válido', async () => {
     // GIVEN: usuario con un estado guardado correctamente.
     const usuario = await crearUsuario(bd.prisma, {
