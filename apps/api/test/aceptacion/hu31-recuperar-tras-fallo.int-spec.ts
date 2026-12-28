@@ -8,6 +8,7 @@ import {
   type BaseDatosPruebas,
 } from '../support/base-datos-pruebas.js';
 import {
+    crearLugar,
   crearSesion,
   crearUsuario,
   vaciarBaseDatos,
@@ -24,6 +25,18 @@ import { PrismaUsuarioRepository } from '../../src/usuarios/infrastructure/prism
 import { PrismaSesionRepository } from '../../src/usuarios/infrastructure/prisma-sesion.repository.js';
 import { Argon2Cifrador } from '../../src/usuarios/infrastructure/argon2-cifrador.js';
 import { MemoriaRegistroProcesos } from '../../src/procesos/infrastructure/memoria-registro-procesos.js';
+
+import { RutasService } from '../../src/rutas/application/rutas.service.js';
+import type { CalculadorRutas } from '../../src/rutas/application/ports/calculadora-rutas.js';
+import type { RutaCalculada } from '../../src/rutas/domain/ruta.js';
+import { PrismaRutaRepository } from '../../src/rutas/infrastructure/prisma-ruta.repository.js';
+import { FabricaEstrategiaCoste } from '../../src/rutas/application/coste/fabrica-estrategia-coste.js';
+import { PrismaVehiculoRepository } from '../../src/vehiculos/infrastructure/prisma-vehiculo.repository.js';
+import { PrismaLugarRepository } from '../../src/lugares/infrastructure/prisma-lugar.repository.js';
+import {
+  preciosCombustibleNoUsados,
+  preciosElectricidadNoUsados,
+} from '../support/precios-no-usados.js';
 
 describe('HU31 · Recuperar tras un cierre involuntario', () => {
   // ###### BLOQUE 2 ###### Preparación
@@ -70,6 +83,116 @@ describe('HU31 · Recuperar tras un cierre involuntario', () => {
   });
 
   // ###### BLOQUE 3 ###### Escenarios
+
+  it('EV31.3 · conserva el estado guardado y no persiste un cálculo interrumpido', async () => {
+    // GIVEN: usuario con estado persistido y dos lugares registrados.
+    const usuario = await crearUsuario(bd.prisma, {
+      correo: 'ana@gmail.com',
+    });
+    const token = await crearSesion(bd.prisma, usuario.id);
+
+    const casa = await crearLugar(bd.prisma, usuario.id, {
+      nombre: 'Cuatro Caminos',
+      alias: 'Casa',
+      latitud: 40.4469,
+      longitud: -3.7037,
+    });
+
+    const trabajo = await crearLugar(bd.prisma, usuario.id, {
+      nombre: 'Nuevos Ministerios',
+      alias: 'Trabajo',
+      latitud: 40.4466,
+      longitud: -3.6919,
+    });
+
+    const estadoGuardado: EstadoAplicacion = {
+      tema: 'oscuro',
+      mapa: {
+        latitud: 40.4469,
+        longitud: -3.7037,
+        zoom: 16,
+      },
+    };
+
+    await crearServicio().actualizar(token, estadoGuardado);
+
+    let confirmarInicio!: () => void;
+    const calculoIniciado = new Promise<void>((resolve) => {
+      confirmarInicio = resolve;
+    });
+
+    let interrumpir!: (error: Error) => void;
+    const calculoPendiente = new Promise<RutaCalculada>((_resolve, reject) => {
+      interrumpir = reject;
+    });
+
+    const calculador: CalculadorRutas = {
+      async calcular() {
+        confirmarInicio();
+        return calculoPendiente;
+      },
+
+      async calcularAlternativas() {
+        throw new Error('Esta prueba no solicita alternativas');
+      },
+    };
+
+    const sesiones = new SesionService(
+      new PrismaUsuarioRepository(bd.prisma),
+      new PrismaSesionRepository(bd.prisma),
+      new Argon2Cifrador(),
+      new MemoriaRegistroProcesos(),
+    );
+
+    const rutasService = new RutasService(
+      new PrismaRutaRepository(bd.prisma),
+      sesiones,
+      calculador,
+      new FabricaEstrategiaCoste(
+        preciosCombustibleNoUsados,
+        preciosElectricidadNoUsados,
+      ),
+      new PrismaVehiculoRepository(bd.prisma),
+      new PrismaLugarRepository(bd.prisma),
+      { buscar: async () => null },
+    );
+
+    // WHEN: empieza el cálculo y se interrumpe antes de obtener un resultado.
+    const solicitud = rutasService.calcularRuta(token, {
+      origen: { tipo: 'lugar', idLugar: casa.id },
+      destino: { tipo: 'lugar', idLugar: trabajo.id },
+      modo: 'A_PIE',
+    });
+
+    const interrupcion = new Error('Cálculo interrumpido');
+    const comprobacion = expect(solicitud).rejects.toThrow(interrupcion);
+
+    await calculoIniciado;
+    interrumpir(interrupcion);
+    await comprobacion;
+
+    const resultado = await crearServicio().recuperar(token);
+
+    // THEN: recupera el estado válido y no hay una ruta parcial guardada.
+    expect(resultado).toEqual({
+      estado: estadoGuardado,
+      origen: 'PERSISTIDO',
+      aviso: null,
+    });
+
+    expect(
+      await bd.prisma.ruta.count({
+        where: { idUsuario: usuario.id },
+      }),
+    ).toBe(0);
+
+    expect(
+      await bd.prisma.lugar.findMany({
+        where: { idUsuario: usuario.id },
+        orderBy: { nombre: 'asc' },
+      }),
+    ).toEqual([casa, trabajo]);
+  });
 
   it('EV31.4 · recupera el mismo estado tras dos reinicios consecutivos', async () => {
     // GIVEN: usuario con un estado guardado correctamente.
