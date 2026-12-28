@@ -26,6 +26,7 @@ import type {
 import {
   APIConnectionException,
   InvalidDestinationException,
+  InvalidRouteTypeException,
   NoCaloriesAvailableException,
   NoSavedRoutesException,
   NoVehicleSelectedException,
@@ -384,6 +385,20 @@ export class RutasService {
 
   // HU29 · Calcula una ruta aplicando el tipo indicado o el tipo por defecto del usuario (RAPIDA si es null)
   async calcularRutaSegunPreferencia(token: string, datos: SolicitudRuta, tipo?: TipoRuta, idVehiculo?: string): Promise<RutaCalculada> {
-    throw new Error('No implementado (HU29)');
+    const usuario = await this.sesion.usuarioDeSesion(token);
+    const tipoEfectivo = tipo ?? usuario.tipoRutaDefecto ?? 'RAPIDA';
+
+    switch (tipoEfectivo) {
+      case 'RAPIDA':
+        return this.calcularRutaRapida(token, datos);
+      case 'CORTA':
+        return this.calcularRutaCorta(token, datos);
+      case 'ECONOMICA':
+        return this.calcularRutaEconomica(token, datos, idVehiculo);
+      case 'ECOLOGICA':
+        return this.calcularRutaEcologica(token, datos, idVehiculo);
+      default:
+        throw new InvalidRouteTypeException();
+    }
   }
 }

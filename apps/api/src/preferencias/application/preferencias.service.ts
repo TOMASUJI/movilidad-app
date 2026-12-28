@@ -7,8 +7,10 @@ import type { UsuarioRepository } from '../../usuarios/application/ports/usuario
 import type { Usuario } from '../../usuarios/domain/usuario.js';
 import type { VehiculoRepository } from '../../vehiculos/application/ports/vehiculo.repository.js';
 import { VehicleNotRegisteredException } from '../../vehiculos/domain/excepciones.js';
+import { InvalidRouteTypeException, NoVehicleSelectedException } from '../../rutas/domain/excepciones.js';
 
 
+const TIPOS_RUTA_VALIDOS: readonly string[] = ['RAPIDA', 'CORTA', 'ECONOMICA', 'ECOLOGICA'];
 export class PreferenciasService {
   constructor(
     private readonly sesion: SesionService,          // El "portero": quién es el usuario del token
@@ -32,6 +34,16 @@ export class PreferenciasService {
 
   // HU29: fija el tipo de ruta (rápida, corta, económica o ecológica) por defecto
   async establecerTipoRutaPorDefecto(token: string, tipo: TipoRuta): Promise<Usuario> {
-    throw new Error('No implementado (HU29)');
+    const usuario = await this.sesion.usuarioDeSesion(token);
+
+    if (typeof tipo !== 'string' || !TIPOS_RUTA_VALIDOS.includes(tipo)) {
+      throw new InvalidRouteTypeException();
+    }
+
+    if (tipo === 'ECONOMICA' && !usuario.idVehiculoDefecto) {
+      throw new NoVehicleSelectedException();
+    }
+
+    return this.usuarios.actualizar({ ...usuario, tipoRutaDefecto: tipo });
   }
 }
