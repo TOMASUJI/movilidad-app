@@ -38,7 +38,16 @@ export class PrismaLugarRepository implements LugarRepository {
   }
 
   async actualizar(lugar: Lugar): Promise<Lugar> {
-    throw new Error('No implementado (HU10)');
+    return this.prisma.lugar.update({
+      where: { id: lugar.id },
+      data: {
+        nombre: lugar.nombre,
+        latitud: lugar.latitud,
+        longitud: lugar.longitud,
+        alias: lugar.alias,
+        favorito: lugar.favorito,
+      },
+    });
   }
 
   async eliminar(id: string): Promise<void> {
