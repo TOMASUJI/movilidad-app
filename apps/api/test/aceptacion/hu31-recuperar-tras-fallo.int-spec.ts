@@ -71,6 +71,46 @@ describe('HU31 · Recuperar tras un cierre involuntario', () => {
 
   // ###### BLOQUE 3 ###### Escenarios
 
+  it('EV31.4 · recupera el mismo estado tras dos reinicios consecutivos', async () => {
+    // GIVEN: usuario con un estado guardado correctamente.
+    const usuario = await crearUsuario(bd.prisma, {
+      correo: 'ana@gmail.com',
+    });
+    const token = await crearSesion(bd.prisma, usuario.id);
+
+    const estadoGuardado: EstadoAplicacion = {
+      tema: 'oscuro',
+      mapa: {
+        latitud: 39.9864,
+        longitud: -0.0513,
+        zoom: 16,
+      },
+    };
+
+    await crearServicio().actualizar(token, estadoGuardado);
+
+    // WHEN: recupera el estado tras dos reinicios sin nuevos guardados.
+    const primeraRecuperacion = await crearServicio().recuperar(token);
+    const segundaRecuperacion = await crearServicio().recuperar(token);
+
+    // THEN: ambas recuperaciones mantienen el último estado válido.
+    const esperado = {
+      estado: estadoGuardado,
+      origen: 'PERSISTIDO',
+      aviso: null,
+    };
+
+    expect(primeraRecuperacion).toEqual(esperado);
+    expect(segundaRecuperacion).toEqual(esperado);
+
+    expect(
+      await new PrismaEstadoRepository(bd.prisma).cargar(usuario.id),
+    ).toEqual({
+      version: 1,
+      estado: estadoGuardado,
+    });
+  });
+
   it('EI31.1 · pierde los cambios en memoria y recupera únicamente lo persistido', async () => {
     // GIVEN: un estado guardado y cambios posteriores que no se persisten.
     const usuario = await crearUsuario(bd.prisma, {
