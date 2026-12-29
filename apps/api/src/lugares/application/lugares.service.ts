@@ -178,4 +178,19 @@ export class LugaresService {
 
     return this.lugares.actualizar({ ...lugar, alias: aliasLimpio });
   }
+
+    // HU25: marca como favorito un lugar del usuario logueado, para que salga el primero al listar
+  async marcarFavorito(token: string, idLugar: string): Promise<Lugar> {
+    const usuario = await this.sesion.usuarioDeSesion(token);   // 1. ¿quién es? (sin sesión → NotLoggedInUserException)
+    const lugar = await this.lugares.buscarPorId(idLugar);
+
+    // 2. El lugar tiene que existir y ser suyo
+    if (!lugar || lugar.idUsuario !== usuario.id) {
+      throw new PlaceNotFoundException();
+    }
+
+    // 3. Lo guardamos como favorito
+    return this.lugares.actualizar({ ...lugar, favorito: true });
+  }
+
 }
