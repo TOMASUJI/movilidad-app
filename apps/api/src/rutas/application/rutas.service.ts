@@ -394,7 +394,7 @@ export class RutasService {
       case 'CORTA':
         return this.calcularRutaCorta(token, datos);
       case 'ECONOMICA':
-        return this.calcularRutaEconomica(token, datos, idVehiculo);
+  return this.calcularRutaEconomica(token, datos, idVehiculo ?? usuario.idVehiculoDefecto ?? undefined);
       case 'ECOLOGICA':
         return this.calcularRutaEcologica(token, datos, idVehiculo);
       default:
