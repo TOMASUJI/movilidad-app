@@ -95,3 +95,11 @@ export class RouteFavoriteLimitExceededException extends Error {
     this.name = 'RouteFavoriteLimitExceededException';
   }
 }
+
+// HU29: el tipo de ruta por defecto no es ninguno de los disponibles
+export class InvalidRouteTypeException extends Error {
+  constructor() {
+    super('El tipo de ruta indicado no es válido.');
+    this.name = 'InvalidRouteTypeException';
+  }
+}
