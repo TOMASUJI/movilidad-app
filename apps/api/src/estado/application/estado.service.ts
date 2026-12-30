@@ -5,24 +5,62 @@ import type {
 import type { EstadoRepository } from './ports/estado.repository.js';
 import type { SesionService } from '../../usuarios/application/sesion.service.js';
 import { EstadoAplicacionObservable } from './estado-aplicacion-observable.js';
-import { PersistirEstadoObserver } from './persistir-estado.observer.js';
+import type { ObservadorEstado } from './ports/observador-estado.js';
+
+// Quien construye el servicio decide qué observadores tiene cada usuario.
+export type FabricaObservadores = (idUsuario: string) => ObservadorEstado[];
 
 // Coordina la recuperación y actualización del estado del usuario autenticado.
 export class EstadoService {
+  // Un sujeto por usuario, conservado durante la vida del servicio.
+  private readonly observables = new Map<string, EstadoAplicacionObservable>();
+
   constructor(
     private readonly sesiones: SesionService,
     private readonly repositorio: EstadoRepository,
     private readonly estadoInicial: EstadoAplicacion,
+    private readonly crearObservadores: FabricaObservadores,
   ) {}
 
   // Recupera el estado guardado o utiliza la configuración inicial.
   async recuperar(token: string): Promise<ResultadoRecuperacion> {
     const usuario = await this.sesiones.usuarioDeSesion(token);
+    const resultado = await this.leerEstadoGuardado(usuario.id);
 
+    // Lo recuperado ya está guardado: restaura sin notificar.
+    this.observableDe(usuario.id, resultado.estado).restaurar(resultado.estado);
+    return resultado;
+  }
+
+  // Comunica el cambio al sujeto del usuario y espera a sus observadores.
+  async actualizar(token: string, estado: EstadoAplicacion): Promise<void> {
+    const usuario = await this.sesiones.usuarioDeSesion(token);
+    await this.observableDe(usuario.id, estado).actualizar(estado);
+  }
+
+  private observableDe(
+    idUsuario: string,
+    estado: EstadoAplicacion,
+  ): EstadoAplicacionObservable {
+    let observable = this.observables.get(idUsuario);
+    if (!observable) {
+      observable = new EstadoAplicacionObservable(estado);
+      for (const observador of this.crearObservadores(idUsuario)) {
+        observable.suscribir(observador);
+      }
+      this.observables.set(idUsuario, observable);
+    }
+    return observable;
+  }
+
+  // Lee y valida el documento sin modificar el almacenamiento.
+  private async leerEstadoGuardado(
+    idUsuario: string,
+  ): Promise<ResultadoRecuperacion> {
     let datos: unknown;
 
     try {
-      datos = await this.repositorio.cargar(usuario.id);
+      datos = await this.repositorio.cargar(idUsuario);
     } catch {
       // Permite continuar con valores iniciales si falla el almacenamiento.
       return {
@@ -77,21 +115,6 @@ export class EstadoService {
       origen: 'PERSISTIDO',
       aviso: null,
     };
-  }
-
-  // Comunicará el cambio al observable y esperará su persistencia.
-  async actualizar(token: string, estado: EstadoAplicacion): Promise<void> {
-    // Obtiene el usuario desde la sesión para guardar únicamente su estado.
-    const usuario = await this.sesiones.usuarioDeSesion(token);
-
-    const observable = new EstadoAplicacionObservable(estado);
-
-    observable.suscribir(
-      new PersistirEstadoObserver(usuario.id, this.repositorio),
-    );
-
-    // Espera la notificación y el guardado antes de finalizar.
-    await observable.actualizar(estado);
   }
 
   private esEstadoValido(datos: unknown): datos is EstadoAplicacion {
