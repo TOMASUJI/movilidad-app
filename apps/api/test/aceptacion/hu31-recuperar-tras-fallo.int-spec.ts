@@ -16,6 +16,7 @@ import {
 
 import type { EstadoAplicacion } from '../../src/estado/domain/estado-aplicacion.js';
 import type { EstadoRepository } from '../../src/estado/application/ports/estado.repository.js';
+import { PersistirEstadoObserver } from '../../src/estado/application/persistir-estado.observer.js';
 import { EstadoService } from '../../src/estado/application/estado.service.js';
 import { EstadoAplicacionObservable } from '../../src/estado/application/estado-aplicacion-observable.js';
 import { PrismaEstadoRepository } from '../../src/estado/infrastructure/prisma-estado.repository.js';
@@ -65,6 +66,7 @@ describe('HU31 · Recuperar tras un cierre involuntario', () => {
       sesiones,
       repositorio,
       structuredClone(estadoInicial),
+      (idUsuario) => [new PersistirEstadoObserver(idUsuario, repositorio)],
     );
   }
 
