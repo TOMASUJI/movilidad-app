@@ -17,6 +17,7 @@ import {
 } from '../support/datos-pruebas.js';
 
 import type { EstadoAplicacion } from '../../src/estado/domain/estado-aplicacion.js';
+import { PersistirEstadoObserver } from '../../src/estado/application/persistir-estado.observer.js';
 import { EstadoService } from '../../src/estado/application/estado.service.js';
 import { PrismaEstadoRepository } from '../../src/estado/infrastructure/prisma-estado.repository.js';
 import { PrismaLugarRepository } from '../../src/lugares/infrastructure/prisma-lugar.repository.js';
@@ -60,6 +61,7 @@ describe('HU30 · Recuperar estado de la aplicación', () => {
       sesiones,
       repositorio,
       structuredClone(estadoInicial),
+      (idUsuario) => [new PersistirEstadoObserver(idUsuario, repositorio)],
     );
   }
 
