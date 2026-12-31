@@ -17,7 +17,7 @@ export class PrismaLugarRepository implements LugarRepository {
   }
 
   async listarDeUsuario(idUsuario: string): Promise<Lugar[]> {
-    return this.prisma.lugar.findMany({ where: { idUsuario } });   // Solo los lugares de ese usuario
+    return this.prisma.lugar.findMany({ where: { idUsuario }, orderBy: { favorito: 'desc' } });   // Primero los favoritos
   }
 
   async buscarPorCoordenada(idUsuario: string, coordenada: Coordenadas): Promise<Lugar | null> {
@@ -38,7 +38,16 @@ export class PrismaLugarRepository implements LugarRepository {
   }
 
   async actualizar(lugar: Lugar): Promise<Lugar> {
-    throw new Error('No implementado (HU10)');
+    return this.prisma.lugar.update({
+      where: { id: lugar.id },
+      data: {
+        nombre: lugar.nombre,
+        latitud: lugar.latitud,
+        longitud: lugar.longitud,
+        alias: lugar.alias,
+        favorito: lugar.favorito,
+      },
+    });
   }
 
   async eliminar(id: string): Promise<void> {
