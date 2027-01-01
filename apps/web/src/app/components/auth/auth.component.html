@@ -1,0 +1,245 @@
+<main class="auth-stage">
+  <nav class="preview-toolbar" aria-label="Vista previa de estados">
+    <span class="preview-label">Vista previa de estados</span>
+    <button
+      type="button"
+      class="preview-option"
+      [class.preview-option--selected]="previewState() === 'normal'"
+      [attr.aria-pressed]="previewState() === 'normal'"
+      (click)="selectPreviewState('normal')"
+    >
+      Normal
+    </button>
+    <button
+      type="button"
+      class="preview-option"
+      [class.preview-option--selected]="previewState() === 'login-error'"
+      [attr.aria-pressed]="previewState() === 'login-error'"
+      (click)="selectPreviewState('login-error')"
+    >
+      Error login
+    </button>
+    <button
+      type="button"
+      class="preview-option"
+      [class.preview-option--selected]="previewState() === 'register-error'"
+      [attr.aria-pressed]="previewState() === 'register-error'"
+      (click)="selectPreviewState('register-error')"
+    >
+      Error registro
+    </button>
+  </nav>
+
+  <section
+    class="auth-card"
+    [class.auth-card--base]="previewState() === 'normal' && !isRegister()"
+  >
+    <header class="brand" aria-label="Trazo">
+      <img
+        class="brand-mark"
+        [ngSrc]="isRegister() || isLoginError() ? '/assets/trazo/logo-account.svg' : '/assets/trazo/logo-login.svg'"
+        width="30"
+        height="32"
+        alt=""
+      />
+      <span class="brand-name">Trazo</span>
+    </header>
+
+    <section class="welcome" aria-labelledby="welcome-title">
+      <div
+        class="journey-illustration"
+        role="img"
+        aria-label="Mapa ilustrado con una ruta punteada que termina en un pin"
+      >
+        <img
+          class="map-island"
+          ngSrc="/assets/trazo/map-island.svg"
+          width="264"
+          height="133"
+          alt=""
+        />
+        <img
+          class="map-park"
+          ngSrc="/assets/trazo/map-park.svg"
+          width="76"
+          height="68"
+          alt=""
+        />
+        <img
+          class="map-streets"
+          ngSrc="/assets/trazo/map-streets.svg"
+          width="253"
+          height="135"
+          alt=""
+          priority
+        />
+        <img
+          class="map-route"
+          ngSrc="/assets/trazo/route.png"
+          width="144"
+          height="52"
+          alt=""
+        />
+        <img
+          class="map-origin"
+          [ngSrc]="isRegister() || isLoginError() ? '/assets/trazo/map-origin.svg' : '/assets/trazo/map-origin-login.svg'"
+          width="13"
+          height="13"
+          alt=""
+        />
+        <img
+          class="map-destination"
+          ngSrc="/assets/trazo/map-destination.svg"
+          width="33"
+          height="42"
+          alt=""
+        />
+        <img
+          class="map-pin-center"
+          ngSrc="/assets/trazo/map-pin-center.svg"
+          width="11"
+          height="11"
+          alt=""
+        />
+      </div>
+
+      <h1 id="welcome-title">Menos prisas.<br />El mejor camino</h1>
+
+      @if (!isRegister()) {
+        <p class="welcome-subtitle">
+          Tu ciudad, a tu ritmo.<br />
+          En coche, en bici o a pie con Trazo.
+        </p>
+      }
+    </section>
+
+    <div class="auth-form" role="group" aria-label="Formulario de acceso y registro">
+      @if (isRegister()) {
+        <div class="field">
+          <label class="field-label" for="auth-name">Nombre y apellidos</label>
+          <div class="field-control">
+            <img
+              class="field-icon"
+              ngSrc="/assets/trazo/icon-user.svg"
+              width="18"
+              height="18"
+              alt=""
+            />
+            <input id="auth-name" name="name" type="text" autocomplete="name" value="Ana Martínez" />
+          </div>
+        </div>
+      }
+
+      <div class="field">
+        <label class="field-label" for="auth-email">Correo electrónico</label>
+        <div
+          class="field-control"
+          [class.field-control--invalid]="isRegisterError()"
+        >
+          <img
+            class="field-icon"
+            ngSrc="/assets/trazo/icon-mail.svg"
+            width="18"
+            height="18"
+            alt=""
+          />
+          <input
+            id="auth-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            value="ana.martinez@gmail.com"
+            [attr.aria-invalid]="isRegisterError()"
+            [attr.aria-describedby]="isRegisterError() ? 'auth-error' : null"
+          />
+        </div>
+        @if (isRegisterError()) {
+          <p id="auth-error" class="field-error" role="alert">
+            <img
+              ngSrc="/assets/trazo/icon-error.svg"
+              width="16"
+              height="16"
+              alt=""
+            />
+            <span>{{ errorMessage() }}</span>
+          </p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="auth-password">Contraseña</label>
+        <div
+          class="field-control"
+          [class.field-control--invalid]="isLoginError()"
+        >
+          <img
+            class="field-icon"
+            ngSrc="/assets/trazo/icon-lock.svg"
+            width="18"
+            height="18"
+            alt=""
+          />
+          <input
+            id="auth-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            value="trazomockup"
+            [attr.aria-invalid]="isLoginError()"
+            [attr.aria-describedby]="isLoginError() ? 'auth-error' : null"
+          />
+          <img
+            class="field-icon field-icon--trailing"
+            ngSrc="/assets/trazo/icon-eye-off.svg"
+            width="18"
+            height="18"
+            alt=""
+          />
+        </div>
+        @if (isLoginError()) {
+          <p id="auth-error" class="field-error" role="alert">
+            <img
+              ngSrc="/assets/trazo/icon-error.svg"
+              width="16"
+              height="16"
+              alt=""
+            />
+            <span>{{ errorMessage() }}</span>
+          </p>
+        }
+      </div>
+
+      @if (!isRegister()) {
+        <button class="forgot-password" type="button">
+          ¿Olvidaste tu contraseña?
+        </button>
+      }
+
+      <button class="submit-button" type="button">
+        <img
+          ngSrc="/assets/trazo/icon-arrow-right.svg"
+          width="20"
+          height="20"
+          alt=""
+        />
+        <span>{{ isRegister() ? 'Crear cuenta' : 'Entrar' }}</span>
+      </button>
+    </div>
+
+    <footer class="auth-footer">
+      @if (isRegister()) {
+        <span>¿Ya tienes cuenta?</span>
+        <button type="button" class="mode-link" (click)="switchMode('login')">
+          Iniciar sesión
+        </button>
+      } @else {
+        <span>¿Aún no tienes cuenta?</span>
+        <button type="button" class="mode-link" (click)="switchMode('register')">
+          Crear cuenta
+        </button>
+      }
+    </footer>
+
+    <p class="privacy-note">Muévete con libertad. Tus datos son tuyos.</p>
+  </section>
+</main>
