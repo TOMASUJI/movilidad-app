@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "ui-mockup": {
+    "web": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -56,10 +56,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "ui-mockup:build:production"
+              "buildTarget": "web:build:production"
             },
             "development": {
-              "buildTarget": "ui-mockup:build:development"
+              "buildTarget": "web:build:development"
             }
           },
           "defaultConfiguration": "development"
