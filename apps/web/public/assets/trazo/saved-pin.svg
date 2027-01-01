@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="32" height="39" viewBox="0 0 32 39" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="stroke0_0_26" fill="white">
+<path d="M0.570165 18.0136C-1.73137 6.96807 2.8717 -1.86832 15.5302 0.340778C24.7363 -0.763771 30.4902 2.54988 31.6409 12.4908C33.9425 23.5363 24.7363 30.1636 16.6809 39C10.9271 33.4773 1.72093 25.7454 0.570165 18.0136Z"/>
+</mask>
+<path id="Sketched location" d="M15.5302 0.340778C2.8717 -1.86832 -1.73137 6.96807 0.570165 18.0136C1.72093 25.7454 10.9271 33.4773 16.6809 39C24.7363 30.1636 33.9425 23.5363 31.6409 12.4908C30.4902 2.54988 24.7363 -0.763771 15.5302 0.340778Z" stroke-width="3.6" stroke-linecap="round" stroke="#D46960" mask="url(#stroke0_0_26)"/>
+</svg>

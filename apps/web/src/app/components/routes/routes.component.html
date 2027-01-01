@@ -1,0 +1,288 @@
+<div class="routes-overlay">
+  <div class="routes-shell">
+    <nav class="routes-preview" aria-label="Vista previa de estados de rutas">
+      <span class="routes-preview__label">Vista previa</span>
+      @for (preview of previewStates; track preview.id) {
+        <button
+          class="routes-preview__button"
+          [class.routes-preview__button--active]="activeState() === preview.id"
+          type="button"
+          [attr.aria-pressed]="activeState() === preview.id"
+          (click)="changeState(preview.id)"
+        >
+          {{ preview.label }}
+        </button>
+      }
+    </nav>
+
+    <header class="routes-header">
+      <button
+        class="routes-back"
+        type="button"
+        aria-label="Volver a explorar"
+        (click)="backToExplore.emit()"
+      >
+        <span aria-hidden="true">←</span>
+      </button>
+      <div class="routes-header__content">
+        <div class="routes-journey">
+          {{ originText() }} <span aria-hidden="true">→</span>
+          {{ destinationText() }}
+        </div>
+        <div class="routes-transport" role="group" aria-label="Medio de transporte">
+          @for (mode of transportModes; track mode.id) {
+            <button
+              class="routes-transport__option"
+              [class.routes-transport__option--active]="activeTransport() === mode.id"
+              type="button"
+              [attr.aria-pressed]="activeTransport() === mode.id"
+              (click)="transportChange.emit(mode.id)"
+            >
+              <img [ngSrc]="mode.icon" width="18" height="18" alt="" />
+              <span>{{ mode.label }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    </header>
+
+    <section
+      class="routes-panel bottom-card"
+      [class.routes-panel--invalid]="activeState() === 'invalid-destination'"
+      [attr.aria-label]="
+        activeState() === 'invalid-destination'
+          ? 'Destino no válido'
+          : 'Resultados de ruta'
+      "
+      [class.routes-panel--collapsed]="isCollapsed()"
+    >
+      <button
+        class="routes-panel__handle"
+        type="button"
+        [attr.aria-expanded]="!isCollapsed()"
+        [attr.aria-label]="
+          isCollapsed() ? 'Desplegar panel de ruta' : 'Plegar panel de ruta'
+        "
+        (click)="toggleSheet()"
+      >
+        <span class="routes-panel__grabber" aria-hidden="true"></span>
+        <svg
+          class="routes-panel__chevron"
+          [class.routes-panel__chevron--collapsed]="isCollapsed()"
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          width="14"
+          height="14"
+          fill="none"
+        >
+          <path
+            d="m5 12 5-5 5 5"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.7"
+          />
+        </svg>
+      </button>
+      @if (isCollapsed()) {
+        <button
+          class="routes-panel__summary"
+          type="button"
+          aria-label="Desplegar panel de ruta"
+          (click)="toggleSheet()"
+        >
+          <strong>
+            {{
+              activeState() === 'invalid-destination'
+                ? 'Revisa tu destino'
+                : 'Un camino más tranquilo'
+            }}
+          </strong>
+          <span>
+            {{
+              activeState() === 'invalid-destination'
+                ? 'Destino no válido'
+                : '9 min · 2,6 km'
+            }}
+          </span>
+        </button>
+      }
+      <div
+        class="routes-panel__details"
+        [class.routes-panel__details--collapsed]="isCollapsed()"
+        [attr.aria-hidden]="isCollapsed()"
+        [attr.inert]="isCollapsed() ? '' : null"
+      >
+
+      @if (activeState() === 'invalid-destination') {
+        <h1 class="routes-panel__invalid-title">Revisa tu destino</h1>
+        <div class="routes-endpoints">
+          <div class="routes-endpoints__row">
+            <span><small>Origen</small><br />{{ originText() }}</span>
+          </div>
+          <div class="routes-endpoints__row">
+            <span><small>Destino</small><br />{{ destinationText() }}</span>
+          </div>
+        </div>
+        <div class="alert-banner" role="alert">
+          <img
+            ngSrc="/assets/trazo/route-alert.svg"
+            width="16"
+            height="16"
+            alt=""
+          />
+          <span>Destino no válido o ruta no encontrada</span>
+        </div>
+        <p class="routes-explanation">
+          Revisa la dirección o elige otro destino para volver a calcular la ruta.
+        </p>
+        <button
+          class="button-primary"
+          type="button"
+          (click)="editDestination.emit()"
+        >
+          Editar destino
+        </button>
+        <button
+          class="routes-text-action"
+          type="button"
+          (click)="editDestination.emit()"
+        >
+          Volver a buscar rutas
+        </button>
+      } @else {
+        <div class="routes-panel__heading">
+          <div>
+            <h1>Un camino más tranquilo</h1>
+            <p>C. de Ríos Rosas</p>
+          </div>
+          <button
+            class="routes-save"
+            type="button"
+            [attr.aria-label]="isSaved() ? 'Ruta guardada' : 'Guardar ruta'"
+            [attr.aria-pressed]="isSaved()"
+            (click)="isSaved.update((saved) => !saved)"
+          >
+            <img
+              ngSrc="/assets/trazo/route-save.svg"
+              width="20"
+              height="20"
+              alt=""
+            />
+          </button>
+        </div>
+
+        <div class="routes-options" role="group" aria-label="Tipo de ruta">
+          @for (option of routeOptions; track option.id) {
+            <button
+              class="routes-options__option"
+              [class.routes-options__option--active]="
+                activeRouteOption() === option.id
+              "
+              [class.routes-options__option--eco]="option.id === 'eco'"
+              type="button"
+              [attr.aria-pressed]="activeRouteOption() === option.id"
+              (click)="activeRouteOption.set(option.id)"
+            >
+              @if (option.icon) {
+                <img [ngSrc]="option.icon" width="14" height="14" alt="" />
+              }
+              {{ option.label }}
+            </button>
+          }
+        </div>
+
+        <div
+          class="routes-metrics"
+          [class.routes-metrics--compact]="activeState() === 'missing-vehicle'"
+        >
+          <div class="routes-metric">
+            <strong>9 min</strong>
+            <span>Duración</span>
+          </div>
+          <div class="routes-metric">
+            <strong>2,6 km</strong>
+            <span>Distancia</span>
+          </div>
+          @if (activeState() === 'results') {
+            <div class="routes-metric">
+              <strong>0,16 L</strong>
+              <span>Comb. · Yaris</span>
+            </div>
+            <div class="routes-metric">
+              <strong>0,29 €</strong>
+              <span>Coste estimado</span>
+            </div>
+          }
+        </div>
+
+        @if (activeState() === 'results') {
+          <p class="routes-eco-note">
+            <img
+              ngSrc="/assets/trazo/route-eco-leaf.svg"
+              width="16"
+              height="16"
+              alt=""
+            />
+            <span>18 % menos consumo que la ruta rápida</span>
+          </p>
+          <div class="routes-alternatives">
+            <div class="routes-alternative">
+              <img
+                ngSrc="/assets/trazo/explore-bike.svg"
+                width="18"
+                height="18"
+                alt=""
+              />
+              <div><strong>Bici · 8 min</strong><span>2 km · 124 kcal</span></div>
+            </div>
+            <div class="routes-alternative">
+              <img
+                ngSrc="/assets/trazo/explore-foot.svg"
+                width="18"
+                height="18"
+                alt=""
+              />
+              <div><strong>A pie · 22 min</strong><span>1,5 km · 186 kcal</span></div>
+            </div>
+          </div>
+          <button
+            class="button-primary"
+            type="button"
+            (click)="startNavigation.emit()"
+          >
+            <img
+              ngSrc="/assets/trazo/route-navigation.svg"
+              width="20"
+              height="20"
+              alt=""
+            />
+            Iniciar navegación
+          </button>
+        } @else {
+          <div class="routes-fuel">
+            <span>Coste de combustible</span>
+            <strong>Sin vehículo seleccionado</strong>
+          </div>
+          <div class="alert-banner" role="alert">
+            <img
+              ngSrc="/assets/trazo/route-alert.svg"
+              width="16"
+              height="16"
+              alt=""
+            />
+            <span>Registra un vehículo para calcular el coste de combustible</span>
+          </div>
+          <button
+            class="button-primary"
+            type="button"
+            (click)="addVehicle.emit()"
+          >
+            + Añadir vehículo
+          </button>
+        }
+      }
+      </div>
+    </section>
+  </div>
+</div>
