@@ -1,6 +1,6 @@
 // Traduce los datos de la API (en español, como la base de datos) a los modelos que usan
 // las pantallas de la maqueta (en inglés). Así las pantallas no dependen de la API.
-import type { Lugar, ModoTransporte, Ruta, TipoMotor, TipoRuta, Usuario, Vehiculo } from '../api/api.models';
+import type { Lugar, ModoTransporte, Punto, Ruta, TipoMotor, TipoRuta, Usuario, Vehiculo } from '../api/api.models';
 import type { TransportMode } from '../components/explore/explore.component';
 import type { UserPreferences, UserProfile, VehicleSummary } from '../components/profile/profile.models';
 import type { SavedPlace, SavedRoute } from '../components/saved/saved.models';
@@ -22,6 +22,11 @@ export function tipoMotorDe(combustible: string): TipoMotor {
 
 export function nombreLugar(lugar: Lugar): string {
   return lugar.alias ?? lugar.nombre;
+}
+
+// Un lugar guardado como punto de una ruta
+export function aPunto(lugar: Lugar): Punto {
+  return { nombre: nombreLugar(lugar), latitud: lugar.latitud, longitud: lugar.longitud, idLugar: lugar.id };
 }
 
 export function aLugarGuardado(lugar: Lugar): SavedPlace {

@@ -1,7 +1,7 @@
 // es el espejo de los controladores de la API, con un método por URL. Es el único sitio del frontend que sabe que existe HTTP.
 
 
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, type Observable } from 'rxjs';
 import type {
@@ -9,6 +9,7 @@ import type {
   DatosVehiculo,
   Lugar,
   ModoTransporte,
+  Punto,
   Ruta,
   RutaCalculada,
   TipoRuta,
@@ -73,8 +74,20 @@ export class TrazoApi {
     return this.pedir(this.http.post<Lugar>('/api/lugares', { toponimo }));
   }
 
-  altaLugarPorCoordenadas(latitud: number, longitud: number): Promise<Lugar> {
-    return this.pedir(this.http.post<Lugar>('/api/lugares', { latitud, longitud }));
+    altaLugarPorCoordenadas(latitud: number, longitud: number, nombre?: string): Promise<Lugar> {
+    return this.pedir(this.http.post<Lugar>('/api/lugares', { latitud, longitud, nombre }));
+  }
+
+  // Sugerencias mientras se escribe (no guarda nada)
+  buscarLugares(texto: string): Promise<Punto[]> {
+    const params = new HttpParams().set('texto', texto);
+    return this.pedir(this.http.get<Punto[]>('/api/lugares/buscar', { params }));
+  }
+
+  // Nombre del sitio de unas coordenadas (al tocar el mapa)
+  nombreDe(latitud: number, longitud: number): Promise<Punto> {
+    const params = new HttpParams().set('latitud', latitud).set('longitud', longitud);
+    return this.pedir(this.http.get<Punto>('/api/lugares/nombre', { params }));
   }
 
   eliminarLugar(id: string): Promise<void> {
@@ -82,11 +95,11 @@ export class TrazoApi {
   }
 
   // ---- Rutas ----
-  calcularRuta(idOrigen: string, idDestino: string, modo: ModoTransporte, tipo: TipoRuta, idVehiculo?: string): Promise<RutaCalculada> {
+  calcularRuta(origen: Punto, destino: Punto, modo: ModoTransporte, tipo: TipoRuta, idVehiculo?: string): Promise<RutaCalculada> {
     return this.pedir(
       this.http.post<RutaCalculada>('/api/rutas/calcular', {
-        origen: { tipo: 'lugar', idLugar: idOrigen },
-        destino: { tipo: 'lugar', idLugar: idDestino },
+        origen: puntoRuta(origen),
+        destino: puntoRuta(destino),
         modo,
         tipo,
         idVehiculo,
@@ -123,4 +136,11 @@ export class TrazoApi {
   private pedir<T>(peticion: Observable<T>): Promise<T> {
     return firstValueFrom(peticion);
   }
+}
+
+// Un lugar guardado se envía por su id; un punto sin guardar, por sus coordenadas (PuntoRuta de la API)
+function puntoRuta(punto: Punto) {
+  return punto.idLugar
+    ? { tipo: 'lugar', idLugar: punto.idLugar }
+    : { tipo: 'coordenadas', latitud: punto.latitud, longitud: punto.longitud };
 }

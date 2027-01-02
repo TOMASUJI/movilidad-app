@@ -61,6 +61,15 @@ export interface Coste {
   tipo: 'COMBUSTIBLE' | 'ELECTRICIDAD' | 'CALORIAS';
 }
 
+// Un punto de una ruta (origen o destino): un lugar guardado (con idLugar) o un sitio
+// buscado o tocado en el mapa que todavía no está guardado (sin idLugar)
+export interface Punto {
+  nombre: string;
+  latitud: number;
+  longitud: number;
+  idLugar?: string;
+}
+
 // Lo que responde la API cuando algo falla: { error: 'WrongPasswordException', mensaje: '...' }
 export interface ErrorApi {
   error: string;
