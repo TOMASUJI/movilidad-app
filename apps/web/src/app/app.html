@@ -7,6 +7,9 @@
       <button type="button" aria-label="Cerrar aviso" (click)="store.aviso.set(null)">×</button>
     </div>
   }
+  @if (store.confirmacion(); as texto) {
+    <div class="app-confirmacion" role="status">{{ texto }}</div>
+  }
   @if (activeTab() !== 'guardados' && activeTab() !== 'perfil') {
     <app-map-canvas [pins]="pins()" [routeLine]="routeLine()" (mapClick)="pickOnMap($event)" />
   }

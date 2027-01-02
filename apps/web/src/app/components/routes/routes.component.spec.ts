@@ -31,6 +31,18 @@ describe('RoutesComponent', () => {
     expect(guardada).toBe(true);
   });
 
+  it('en bici no deja elegir la ruta económica', () => {
+    const fixture = TestBed.createComponent(RoutesComponent);
+    fixture.componentRef.setInput('activeTransport', 'bici');
+    fixture.detectChanges();
+    const economica = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      '.routes-options__option:nth-child(4)',
+    );
+
+    expect(economica?.textContent).toContain('Económica');
+    expect(economica?.disabled).toBe(true);
+  });
+
   it('sin vehículo pide añadir uno', () => {
     const fixture = TestBed.createComponent(RoutesComponent);
     fixture.componentRef.setInput('state', 'missing-vehicle');

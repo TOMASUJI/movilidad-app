@@ -168,6 +168,7 @@
               [class.routes-options__option--eco]="option.id === 'eco'"
               type="button"
               [attr.aria-pressed]="routeOption() === option.id"
+              [disabled]="option.id === 'economical' && activeTransport() !== 'coche'"
               (click)="routeOptionChange.emit(option.id)"
             >
               @if (option.icon) {

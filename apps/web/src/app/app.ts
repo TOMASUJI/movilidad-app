@@ -179,6 +179,10 @@ export class App {
 
   protected selectTransport(mode: TransportMode): void {
     this.activeTransport.set(mode);
+    // "Económica" es el coste de combustible o luz: solo existe en coche
+    if (mode !== 'coche' && this.routeOption() === 'economical') {
+      this.routeOption.set('quick');
+    }
     if (this.activeTab() === 'rutas') void this.calculate();
   }
 

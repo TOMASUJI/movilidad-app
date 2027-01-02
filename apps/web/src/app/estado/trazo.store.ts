@@ -38,6 +38,7 @@ export class TrazoStore {
   readonly rutas = signal<Ruta[]>([]);
   readonly errorAcceso = signal<'login-error' | 'register-error' | null>(null);
   readonly aviso = signal<string | null>(null);
+  readonly confirmacion = signal<string | null>(null); // mensaje verde que se va solo ("Ruta guardada")
 
   // Cálculo de rutas
   readonly idOrigen = signal<string | null>(null);
@@ -283,7 +284,7 @@ export class TrazoStore {
         coste: this.coste()?.unidad === 'EUR' ? this.coste()!.valor : undefined,
       });
       this.rutas.update((lista) => [...lista, guardada]);
-      this.rutaGuardada.set(true);
+      this.confirmar('Ruta guardada');
     });
   }
 
@@ -324,6 +325,12 @@ export class TrazoStore {
     } catch (fallo) {
       this.aviso.set(mensajeDe(fallo));
     }
+  }
+
+  // Enseña un mensaje de confirmación durante 2,5 segundos
+  private confirmar(texto: string): void {
+    this.confirmacion.set(texto);
+    setTimeout(() => this.confirmacion.set(null), 2500);
   }
 
   private olvidarSesion(): void {

@@ -24,3 +24,27 @@
   font-size: 18px;
   cursor: pointer;
 }
+
+/* Confirmación que desaparece sola (p. ej. "Ruta guardada") */
+.app-confirmacion {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 2000;
+  padding: 10px 16px;
+  transform: translateX(-50%);
+  border-radius: 12px;
+  background: var(--color-text);
+  color: var(--color-white-warm);
+  box-shadow: 0 2px 8px rgba(43, 30, 42, 0.2);
+  font-size: 14px;
+  font-weight: 600;
+  animation: aparecer 0.2s ease-out;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
