@@ -1,0 +1,26 @@
+/* Aviso de error general (p. ej. la API no responde) */
+.app-aviso {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 2000;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  max-width: 90vw;
+  padding: 10px 14px;
+  transform: translateX(-50%);
+  border-radius: 12px;
+  background: #fbe9e7;
+  color: #7a2e26;
+  box-shadow: 0 2px 8px rgba(43, 30, 42, 0.15);
+  font-size: 14px;
+}
+
+.app-aviso button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}

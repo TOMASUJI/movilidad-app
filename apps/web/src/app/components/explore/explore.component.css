@@ -526,3 +526,12 @@
     font-size: 0.6875rem;
   }
 }
+/* Desplegables de origen y destino: se ven como el texto de la maqueta */
+select.journey-location__value {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}

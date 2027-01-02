@@ -1,46 +1,97 @@
-@if (activeTab() !== 'guardados' && activeTab() !== 'perfil') {
-  <app-map-canvas
-    [showRoutePins]="activeTab() === 'explorar' || activeTab() === 'rutas'"
-    [showRouteLine]="activeTab() === 'rutas' && routeState() !== 'invalid-destination'"
-  />
-}
-@if (activeTab() === 'explorar') {
-  <app-explore
-    [originText]="originText()"
-    [destinationText]="destinationText()"
-    [activeTransport]="activeTransport()"
-    (searchRoutes)="showRoutes()"
-    (swapLocations)="swapLocations()"
-    (transportChange)="selectTransport($event)"
-    (quickAction)="handleQuickAction($event)"
-  />
-}
-@if (activeTab() === 'rutas') {
-  <app-routes
-    [state]="routeState()"
-    originText="Casa"
-    [destinationText]="destinationText()"
-    [activeTransport]="activeTransport()"
-    (stateChange)="selectRouteState($event)"
-    (transportChange)="selectTransport($event)"
-    (backToExplore)="selectTab('explorar')"
-    (editDestination)="selectTab('explorar')"
-    (addVehicle)="openAddVehicle()"
-  />
-}
-@if (activeTab() === 'guardados') {
-  <app-saved (addPlace)="selectTab('explorar')" (exploreMap)="selectTab('explorar')" />
-}
-@if (activeTab() === 'perfil') {
-  @if (vehicleMode(); as mode) {
-    <app-vehicles
-      [initialMode]="mode"
-      [selectedVehicle]="selectedVehicle()"
-      (back)="backToProfile()"
-      (viewActiveRoute)="viewActiveRoute()"
-    />
-  } @else {
-    <app-profile (addVehicle)="openAddVehicle()" (editVehicle)="openEditVehicle($event)" />
+@if (!store.haySesion()) {
+  <app-auth [serverError]="store.errorAcceso()" (login)="login($event)" (register)="register($event)" />
+} @else {
+  @if (store.aviso(); as aviso) {
+    <div class="app-aviso" role="alert">
+      <span>{{ aviso }}</span>
+      <button type="button" aria-label="Cerrar aviso" (click)="store.aviso.set(null)">×</button>
+    </div>
   }
+  @if (activeTab() !== 'guardados' && activeTab() !== 'perfil') {
+    <app-map-canvas [pins]="pins()" [routeLine]="routeLine()" (mapClick)="pickOnMap($event)" />
+  }
+  @if (activeTab() === 'explorar') {
+    <app-explore
+      [state]="exploreState()"
+      [greeting]="greeting()"
+      [city]="store.perfil()?.city ?? ''"
+      [places]="placeOptions()"
+      [originId]="store.idOrigen()"
+      [destinationId]="store.idDestino()"
+      [destinationText]="destinationText()"
+      [routeDescription]="exploreDescription()"
+      [activeTransport]="activeTransport()"
+      [placeError]="placeError()"
+      (stateChange)="exploreState.set($event)"
+      (originChange)="store.idOrigen.set($event)"
+      (destinationChange)="store.idDestino.set($event)"
+      (swapLocations)="store.intercambiarOrigenDestino()"
+      (transportChange)="selectTransport($event)"
+      (searchRoutes)="showRoutes()"
+      (addPlaceByName)="addPlaceByName($event)"
+      (validateCoordinates)="addPlaceByCoordinates($event)"
+      (quickAction)="handleQuickAction($event)"
+      (menuAction)="selectTab('perfil')"
+    />
+  }
+  @if (activeTab() === 'rutas') {
+    <app-routes
+      [state]="routesState()"
+      [originText]="originText()"
+      [destinationText]="destinationText()"
+      [activeTransport]="activeTransport()"
+      [routeOption]="routeOption()"
+      [durationText]="durationText()"
+      [distanceText]="distanceText()"
+      [costText]="costText()"
+      [costLabel]="costLabel()"
+      [saved]="store.rutaGuardada()"
+      (transportChange)="selectTransport($event)"
+      (routeOptionChange)="selectRouteOption($event)"
+      (saveRoute)="store.guardarRutaCalculada()"
+      (backToExplore)="selectTab('explorar')"
+      (editDestination)="selectTab('explorar')"
+      (addVehicle)="openAddVehicle()"
+    />
+  }
+  @if (activeTab() === 'guardados') {
+    <app-saved
+      [places]="store.lugaresGuardados()"
+      [routes]="store.rutasGuardadas()"
+      [state]="savedViewState()"
+      (addPlace)="openAddPlace()"
+      (exploreMap)="openAddPlace()"
+      (deletePlace)="deletePlace($event)"
+      (deleteRoute)="deleteRoute($event)"
+    />
+  }
+  @if (activeTab() === 'perfil') {
+    @if (vehicleMode(); as mode) {
+      <app-vehicles
+        [initialMode]="mode"
+        [selectedVehicle]="selectedVehicle()"
+        [errorMessage]="vehicleError()"
+        [deleteBlocked]="vehicleDeleteBlocked()"
+        (saveVehicle)="saveVehicle($event)"
+        (deleteVehicle)="deleteVehicle($event)"
+        (back)="backToProfile()"
+        (viewActiveRoute)="selectTab('rutas')"
+      />
+    } @else if (store.perfil(); as perfil) {
+      <app-profile
+        [user]="perfil"
+        [preferences]="store.preferencias()!"
+        [vehicles]="store.resumenVehiculos()"
+        [state]="profileState()"
+        [profileError]="profileError()"
+        (saveProfile)="saveProfile($event)"
+        (savePreferences)="savePreferences($event)"
+        (addVehicle)="openAddVehicle()"
+        (editVehicle)="openEditVehicle($event)"
+        (logout)="logout()"
+        (deleteAccount)="deleteAccount()"
+      />
+    }
+  }
+  <app-bottom-nav [activeTab]="activeTab()" (tabChange)="selectTab($event)" />
 }
-<app-bottom-nav [activeTab]="activeTab()" (tabChange)="selectTab($event)" />

@@ -40,3 +40,11 @@
 .vehicles-modal__summary strong{color:var(--color-text)}
 .vehicles-modal .button-primary{width:100%}
 .vehicles-modal__route{color:var(--color-text-muted);text-decoration:none}
+
+/* Casilla "Usar como vehículo por defecto" (HU28) */
+.vehicles-default {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}

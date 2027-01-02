@@ -3,13 +3,18 @@ import { Component, input, linkedSignal, output } from '@angular/core';
 
 export type ExploreState = 'principal' | 'not-found' | 'invalid-coords';
 export type TransportMode = 'coche' | 'bici' | 'a-pie';
-export type PlaceEndpoint = 'origen' | 'destino';
 export type QuickAction = 'guardados' | 'perfil' | 'ubicacion';
 export type CoordinateField = 'latitude' | 'longitude';
 
 export interface Coordinates {
   latitude: string;
   longitude: string;
+}
+
+// Un lugar del usuario tal como se muestra en los desplegables de origen y destino
+export interface PlaceOption {
+  id: string;
+  name: string;
 }
 
 @Component({
@@ -20,27 +25,27 @@ export interface Coordinates {
 })
 export class ExploreComponent {
   readonly state = input<ExploreState>('principal');
-  readonly searchText = input('Higo');
-  readonly coordinates = input<Coordinates>({
-    latitude: '91.0000',
-    longitude: '-3.6980',
-  });
-  readonly city = input('Madrid, España');
-  readonly greeting = input('Hola, Ana.');
+  readonly searchText = input('');
+  readonly coordinates = input<Coordinates>({ latitude: '', longitude: '' });
+  readonly city = input('');
+  readonly greeting = input('Hola.');
   readonly originLabel = input('Origen');
-  readonly originText = input('Mi ubicación');
   readonly destinationLabel = input('Destino');
-  readonly destinationText = input('Trabajo');
-  readonly routeDescription = input('En coche · 12 min · 3,2 km');
+  readonly places = input<readonly PlaceOption[]>([]);
+  readonly originId = input<string | null>(null);
+  readonly destinationId = input<string | null>(null);
+  readonly destinationText = input('');
+  readonly routeDescription = input('');
   readonly activeTransport = input<TransportMode>('coche');
+  // Mensaje de error de la API al añadir un lugar; null = sin error
+  readonly placeError = input<string | null>(null);
 
   readonly stateChange = output<ExploreState>();
-  readonly searchTextChange = output<string>();
-  readonly clearSearch = output<void>();
-  readonly coordinatesChange = output<Coordinates>();
+  readonly originChange = output<string>();
+  readonly destinationChange = output<string>();
+  readonly addPlaceByName = output<string>();
+  readonly validateCoordinates = output<Coordinates>();
   readonly searchRoutes = output<void>();
-  readonly searchPlace = output<PlaceEndpoint>();
-  readonly validateCoordinates = output<void>();
   readonly swapLocations = output<void>();
   readonly transportChange = output<TransportMode>();
   readonly quickAction = output<QuickAction>();
@@ -49,45 +54,20 @@ export class ExploreComponent {
   protected readonly activeState = linkedSignal(() => this.state());
   protected readonly activeSearchText = linkedSignal(() => this.searchText());
   protected readonly activeCoordinates = linkedSignal(() => this.coordinates());
-  protected readonly previewStates: ReadonlyArray<{
-    id: ExploreState;
-    label: string;
-    accessibleLabel: string;
-  }> = [
-    { id: 'principal', label: 'Principal', accessibleLabel: 'Estado principal' },
-    {
-      id: 'not-found',
-      label: 'No encontrado',
-      accessibleLabel: 'Estado lugar no encontrado',
-    },
-    {
-      id: 'invalid-coords',
-      label: 'Coordenadas',
-      accessibleLabel: 'Estado coordenadas no válidas',
-    },
-  ];
 
   protected readonly transportModes: ReadonlyArray<{
     id: TransportMode;
     label: string;
     icon: string;
   }> = [
-    {
-      id: 'coche',
-      label: 'Coche',
-      icon: '/assets/trazo/explore-car.svg',
-    },
-    {
-      id: 'bici',
-      label: 'Bici',
-      icon: '/assets/trazo/explore-bike.svg',
-    },
-    {
-      id: 'a-pie',
-      label: 'A pie',
-      icon: '/assets/trazo/explore-foot.svg',
-    },
+    { id: 'coche', label: 'Coche', icon: '/assets/trazo/explore-car.svg' },
+    { id: 'bici', label: 'Bici', icon: '/assets/trazo/explore-bike.svg' },
+    { id: 'a-pie', label: 'A pie', icon: '/assets/trazo/explore-foot.svg' },
   ];
+
+  protected valor(evento: Event): string {
+    return (evento.target as HTMLSelectElement).value;
+  }
 
   protected changeState(state: ExploreState): void {
     this.activeState.set(state);
@@ -95,33 +75,16 @@ export class ExploreComponent {
   }
 
   protected updateSearchText(event: Event): void {
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement)) {
-      return;
-    }
-
-    this.activeSearchText.set(target.value);
-    this.searchTextChange.emit(target.value);
+    this.activeSearchText.set((event.target as HTMLInputElement).value);
   }
 
   protected clearSearchText(): void {
     this.activeSearchText.set('');
-    this.searchTextChange.emit('');
-    this.clearSearch.emit();
   }
 
   protected updateCoordinate(field: CoordinateField, event: Event): void {
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement)) {
-      return;
-    }
-
-    const coordinates = {
-      ...this.activeCoordinates(),
-      [field]: target.value,
-    };
-    this.activeCoordinates.set(coordinates);
-    this.coordinatesChange.emit(coordinates);
+    const value = (event.target as HTMLInputElement).value;
+    this.activeCoordinates.update((coordinates) => ({ ...coordinates, [field]: value }));
   }
 
   protected openCoordinatesState(): void {

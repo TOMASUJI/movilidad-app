@@ -1,20 +1,5 @@
 <div class="explore-overlay">
   <div class="explore-shell">
-    <div class="state-preview" role="group" aria-label="Vista previa de estados">
-      <span class="state-preview__label">Vista previa</span>
-      @for (preview of previewStates; track preview.id) {
-        <button
-          class="state-preview__button"
-          [class.state-preview__button--active]="activeState() === preview.id"
-          type="button"
-          [attr.aria-label]="preview.accessibleLabel"
-          [attr.aria-pressed]="activeState() === preview.id"
-          (click)="changeState(preview.id)"
-        >
-          {{ preview.label }}
-        </button>
-      }
-    </div>
 
     @if (activeState() === 'principal') {
       <header class="explore-header">
@@ -50,23 +35,25 @@
         </div>
 
         <div class="journey-locations">
-          <button
-            class="journey-location"
-            type="button"
-            (click)="searchPlace.emit('origen')"
-          >
+                    <label class="journey-location">
             <span class="journey-location__label">{{ originLabel() }}</span>
-            <span class="journey-location__value">{{ originText() }}</span>
-          </button>
+            <select class="journey-location__value" (change)="originChange.emit(valor($event))">
+              <option value="" disabled [selected]="!originId()">{{ places().length ? 'Elige un lugar' : 'Toca el mapa para elegir' }}</option>
+              @for (place of places(); track place.id) {
+                <option [value]="place.id" [selected]="place.id === originId()">{{ place.name }}</option>
+              }
+            </select>
+          </label>
           <span class="journey-divider" aria-hidden="true"></span>
-          <button
-            class="journey-location"
-            type="button"
-            (click)="searchPlace.emit('destino')"
-          >
+          <label class="journey-location">
             <span class="journey-location__label">{{ destinationLabel() }}</span>
-            <span class="journey-location__value">{{ destinationText() }}</span>
-          </button>
+            <select class="journey-location__value" (change)="destinationChange.emit(valor($event))">
+              <option value="" disabled [selected]="!destinationId()">{{ places().length ? 'Elige un lugar' : 'Toca el mapa para elegir' }}</option>
+              @for (place of places(); track place.id) {
+                <option [value]="place.id" [selected]="place.id === destinationId()">{{ place.name }}</option>
+              }
+            </select>
+          </label>
         </div>
 
         <button
@@ -182,8 +169,10 @@
           id="explore-search-place"
           class="state-search__input"
           type="search"
+          placeholder="Nombre del lugar (p. ej. Castellón)"
           [value]="activeSearchText()"
           (input)="updateSearchText($event)"
+          (keydown.enter)="addPlaceByName.emit(activeSearchText())"
         />
         <button
           class="state-search__clear"
@@ -213,9 +202,16 @@
         aria-labelledby="not-found-title"
       >
         <h2 id="not-found-title">Añadir lugar</h2>
-        <p class="add-place-card__error" role="alert">
-          Lugar no encontrado
-        </p>
+
+        @if (placeError(); as error) {
+          <p class="add-place-card__error" role="alert">{{ error }}</p>
+        }
+        <button class="validate-coordinates" type="button" (click)="addPlaceByName.emit(activeSearchText())">
+          Añadir lugar
+        </button>
+
+
+
         <button
           class="add-place-card__link"
           type="button"
@@ -286,7 +282,7 @@
               type="text"
               inputmode="decimal"
               autocomplete="off"
-              aria-invalid="true"
+              [attr.aria-invalid]="!!placeError()"
               aria-describedby="coordinates-error"
               [value]="activeCoordinates().latitude"
               (input)="updateCoordinate('latitude', $event)"
@@ -298,20 +294,20 @@
               type="text"
               inputmode="decimal"
               autocomplete="off"
-              aria-invalid="true"
+              [attr.aria-invalid]="!!placeError()"
               aria-describedby="coordinates-error"
               [value]="activeCoordinates().longitude"
               (input)="updateCoordinate('longitude', $event)"
             />
           </label>
         </div>
-        <p id="coordinates-error" class="add-place-card__error" role="alert">
-          Coordenadas no válidas
-        </p>
+        @if (placeError(); as error) {
+          <p id="coordinates-error" class="add-place-card__error" role="alert">{{ error }}</p>
+        }
         <button
           class="validate-coordinates"
           type="button"
-          (click)="validateCoordinates.emit()"
+          (click)="validateCoordinates.emit(activeCoordinates())"
         >
           Validar coordenadas
         </button>

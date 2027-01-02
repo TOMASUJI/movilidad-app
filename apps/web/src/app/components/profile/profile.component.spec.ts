@@ -23,7 +23,6 @@ describe('ProfileComponent', () => {
     fixture.detectChanges();
 
     expect(compiled.textContent).toContain('Priorizar rutas eco');
-    expect(compiled.textContent).toContain('Precio por litro: 1,65 €/L');
     compiled.querySelector<HTMLButtonElement>('[role="switch"]')?.click();
     compiled.querySelector<HTMLButtonElement>('.content .button-primary')?.click();
 
@@ -62,6 +61,8 @@ describe('ProfileComponent', () => {
     compiled.querySelector<HTMLButtonElement>('.account button')?.click();
     fixture.detectChanges();
     expect(logoutRequested).toBe(true);
+    fixture.componentRef.setInput('state', 'logout-error'); // la API lo ha rechazado
+    fixture.detectChanges();
     expect(compiled.textContent).toContain('No puedes cerrar sesión');
 
     compiled.querySelector<HTMLButtonElement>('.modal .button-primary')?.click();
@@ -69,6 +70,8 @@ describe('ProfileComponent', () => {
     compiled.querySelector<HTMLButtonElement>('.account button:last-child')?.click();
     fixture.detectChanges();
     expect(deletionRequested).toBe(true);
+    fixture.componentRef.setInput('state', 'delete-account-error');
+    fixture.detectChanges();
     expect(compiled.textContent).toContain('No puedes eliminar la cuenta');
   });
 
