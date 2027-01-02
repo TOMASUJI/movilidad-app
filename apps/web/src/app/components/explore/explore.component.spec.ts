@@ -1,49 +1,43 @@
 import { TestBed } from '@angular/core/testing';
-import { ExploreComponent } from './explore.component';
+import { ExploreComponent, type PlaceEndpoint } from './explore.component';
 
 describe('ExploreComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [ExploreComponent] }).compileComponents();
   });
 
-  it('ofrece los lugares del usuario como origen y destino', () => {
+  it('muestra el origen y el destino y avisa al pulsarlos para buscar', () => {
     const fixture = TestBed.createComponent(ExploreComponent);
-    fixture.componentRef.setInput('places', [
-      { id: 'a', name: 'Casa' },
-      { id: 'b', name: 'Trabajo' },
-    ]);
-    fixture.componentRef.setInput('originId', 'a');
-    fixture.componentRef.setInput('destinationId', 'b');
-    const destinos: string[] = [];
-    fixture.componentInstance.destinationChange.subscribe((id) => destinos.push(id));
-    fixture.detectChanges();
-    const selects = (fixture.nativeElement as HTMLElement).querySelectorAll('select');
-
-    expect(selects[0].selectedOptions[0].textContent).toContain('Casa');
-    expect(selects[1].selectedOptions[0].textContent).toContain('Trabajo');
-
-    selects[1].value = 'a';
-    selects[1].dispatchEvent(new Event('change'));
-    expect(destinos).toEqual(['a']);
-  });
-
-  it('añade un lugar por su nombre y solo muestra el error si lo hay', () => {
-    const fixture = TestBed.createComponent(ExploreComponent);
-    fixture.componentRef.setInput('state', 'not-found');
-    const nombres: string[] = [];
-    fixture.componentInstance.addPlaceByName.subscribe((nombre) => nombres.push(nombre));
+    fixture.componentRef.setInput('originText', 'Mi ubicación');
+    const pulsados: PlaceEndpoint[] = [];
+    fixture.componentInstance.searchPlace.subscribe((cual) => pulsados.push(cual));
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.add-place-card__error')).toBeNull();
+    const campos = compiled.querySelectorAll<HTMLButtonElement>('.journey-location');
 
-    const buscador = compiled.querySelector<HTMLInputElement>('#explore-search-place')!;
-    buscador.value = 'Castellón';
-    buscador.dispatchEvent(new Event('input'));
-    compiled.querySelector<HTMLButtonElement>('.validate-coordinates')?.click();
-    expect(nombres).toEqual(['Castellón']);
+    expect(campos[0].textContent).toContain('Mi ubicación');
+    expect(campos[1].textContent).toContain('Buscar destino'); // sin destino todavía
 
-    fixture.componentRef.setInput('placeError', 'No se ha encontrado ningún lugar con ese topónimo.');
+    campos[0].click();
+    campos[1].click();
+    expect(pulsados).toEqual(['origen', 'destino']);
+  });
+
+  it('en la vista previa enseña el sitio y deja guardarlo o cancelar', () => {
+    const fixture = TestBed.createComponent(ExploreComponent);
+    fixture.componentRef.setInput('state', 'preview');
+    fixture.componentRef.setInput('previewName', 'Castellón de la Plana, VC, España');
+    let guardar = false;
+    let cancelar = false;
+    fixture.componentInstance.savePreview.subscribe(() => (guardar = true));
+    fixture.componentInstance.cancelPreview.subscribe(() => (cancelar = true));
     fixture.detectChanges();
-    expect(compiled.textContent).toContain('No se ha encontrado ningún lugar con ese topónimo.');
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.textContent).toContain('Castellón de la Plana, VC, España');
+    compiled.querySelector<HTMLButtonElement>('.validate-coordinates')?.click();
+    compiled.querySelector<HTMLButtonElement>('.add-place-card__link')?.click();
+    expect(guardar).toBe(true);
+    expect(cancelar).toBe(true);
   });
 });

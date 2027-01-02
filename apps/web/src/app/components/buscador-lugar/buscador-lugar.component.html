@@ -1,0 +1,56 @@
+<div class="buscador" role="dialog" aria-modal="true" [attr.aria-label]="titulo()">
+  <header class="buscador__cabecera">
+    <button type="button" class="buscador__volver" aria-label="Cerrar buscador" (click)="cerrar.emit()">←</button>
+    <input
+      #campo
+      class="buscador__campo"
+      type="search"
+      autocomplete="off"
+      placeholder="Busca un sitio o escribe unas coordenadas"
+      [attr.aria-label]="titulo()"
+      (input)="escribir($event)"
+      (keydown.escape)="cerrar.emit()"
+    />
+  </header>
+
+  <p class="buscador__titulo">{{ titulo() }}</p>
+
+  <ul class="buscador__lista">
+    @if (mostrarUbicacion()) {
+      <li>
+        <button type="button" class="buscador__opcion" (click)="ubicacion.emit()">
+          <img class="buscador__icono" src="/assets/trazo/explore-locate.svg" width="18" height="18" alt="" />
+          <span><strong>Mi ubicación</strong><small>Usar dónde estás ahora</small></span>
+        </button>
+      </li>
+    }
+    @if (coordenadas(); as punto) {
+      <li>
+        <button type="button" class="buscador__opcion" (click)="elegir.emit(punto)">
+          <img class="buscador__icono" src="/assets/trazo/saved-pin.svg" width="18" height="18" alt="" />
+          <span><strong>Coordenadas</strong><small>{{ punto.nombre }}</small></span>
+        </button>
+      </li>
+    }
+    @for (punto of guardadosFiltrados(); track punto.idLugar) {
+      <li>
+        <button type="button" class="buscador__opcion" (click)="elegir.emit(punto)">
+          <img class="buscador__icono" src="/assets/trazo/explore-bookmark.svg" width="18" height="18" alt="" />
+          <span><strong>{{ titular(punto.nombre) }}</strong><small>Guardado · {{ detalle(punto.nombre) || 'Tus lugares' }}</small></span>
+        </button>
+      </li>
+    }
+    @for (punto of sugerencias(); track $index) {
+      <li>
+        <button type="button" class="buscador__opcion" (click)="elegir.emit(punto)">
+          <img class="buscador__icono" src="/assets/trazo/saved-pin.svg" width="18" height="18" alt="" />
+          <span><strong>{{ titular(punto.nombre) }}</strong><small>{{ detalle(punto.nombre) }}</small></span>
+        </button>
+      </li>
+    }
+  </ul>
+
+  @if (texto().trim().length < 3) {
+    <p class="buscador__ayuda">Escribe al menos 3 letras para ver sugerencias.</p>
+  }
+</div>

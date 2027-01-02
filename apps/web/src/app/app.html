@@ -18,23 +18,19 @@
       [state]="exploreState()"
       [greeting]="greeting()"
       [city]="store.perfil()?.city ?? ''"
-      [places]="placeOptions()"
-      [originId]="store.idOrigen()"
-      [destinationId]="store.idDestino()"
+      [originText]="originText()"
       [destinationText]="destinationText()"
       [routeDescription]="exploreDescription()"
       [activeTransport]="activeTransport()"
-      [placeError]="placeError()"
-      (stateChange)="exploreState.set($event)"
-      (originChange)="store.idOrigen.set($event)"
-      (destinationChange)="store.idDestino.set($event)"
+      [previewName]="preview()?.nombre ?? ''"
+      (searchPlace)="abrirBuscador($event)"
       (swapLocations)="store.intercambiarOrigenDestino()"
       (transportChange)="selectTransport($event)"
       (searchRoutes)="showRoutes()"
-      (addPlaceByName)="addPlaceByName($event)"
-      (validateCoordinates)="addPlaceByCoordinates($event)"
       (quickAction)="handleQuickAction($event)"
       (menuAction)="selectTab('perfil')"
+      (savePreview)="guardarPreview()"
+      (cancelPreview)="cancelarPreview()"
     />
   }
   @if (activeTab() === 'rutas') {
@@ -62,8 +58,9 @@
       [places]="store.lugaresGuardados()"
       [routes]="store.rutasGuardadas()"
       [state]="savedViewState()"
-      (addPlace)="openAddPlace()"
-      (exploreMap)="openAddPlace()"
+      (addPlace)="abrirBuscador('guardar')"
+      (exploreMap)="abrirBuscador('guardar')"
+      (selectPlace)="selectPlace($event)"
       (deletePlace)="deletePlace($event)"
       (deleteRoute)="deleteRoute($event)"
     />
@@ -96,5 +93,18 @@
       />
     }
   }
-  <app-bottom-nav [activeTab]="activeTab()" (tabChange)="selectTab($event)" />
+    <app-bottom-nav [activeTab]="activeTab()" (tabChange)="selectTab($event)" />
+  @if (buscador()) {
+    <app-buscador-lugar
+      [titulo]="tituloBuscador()"
+      [guardados]="store.puntosGuardados()"
+      [sugerencias]="store.sugerencias()"
+      [mostrarUbicacion]="buscador() !== 'guardar'"
+      (buscar)="store.buscarSugerencias($event)"
+      (elegir)="elegirPunto($event)"
+      (ubicacion)="usarUbicacion()"
+      (cerrar)="cerrarBuscador()"
+    />
+  }
 }
+

@@ -1,10 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import type { Punto } from './api/api.models';
 import { AuthComponent, type CredencialesForm } from './components/auth/auth.component';
 import { BottomNavComponent, type BottomTab } from './components/bottom-nav/bottom-nav.component';
+import { BuscadorLugarComponent } from './components/buscador-lugar/buscador-lugar.component';
 import {
   ExploreComponent,
-  type Coordinates,
   type ExploreState,
+  type PlaceEndpoint,
   type QuickAction,
   type TransportMode,
 } from './components/explore/explore.component';
@@ -17,7 +19,10 @@ import type { SavedPlace, SavedRoute } from './components/saved/saved.models';
 import { VehiclesComponent } from './components/vehicles/vehicles.component';
 import type { VehicleEditorMode, VehicleFormData } from './components/vehicles/vehicles.models';
 import { TrazoStore } from './estado/trazo.store';
-import { FORMULARIO_VACIO, MODO_API, TIPO_RUTA, aFormularioVehiculo, kilometros, nombreLugar, numero } from './estado/traducciones';
+import { FORMULARIO_VACIO, MODO_API, TIPO_RUTA, aFormularioVehiculo, kilometros, numero } from './estado/traducciones';
+
+// Para qué se ha abierto el buscador: elegir el origen, el destino o un lugar para guardar
+type ModoBuscador = PlaceEndpoint | 'guardar';
 
 // Mensajes para los errores de vehículos que devuelve la API
 const ERRORES_VEHICULO: Record<string, string> = {
@@ -35,6 +40,7 @@ const ERRORES_VEHICULO: Record<string, string> = {
   imports: [
     AuthComponent,
     BottomNavComponent,
+    BuscadorLugarComponent,
     ExploreComponent,
     MapCanvasComponent,
     RoutesComponent,
@@ -52,9 +58,10 @@ export class App {
   // ---- Qué se está viendo ----
   readonly activeTab = signal<BottomTab>('explorar');
   readonly exploreState = signal<ExploreState>('principal');
-  readonly placeError = signal<string | null>(null);
+  readonly buscador = signal<ModoBuscador | null>(null); // null = buscador cerrado
+  readonly preview = signal<Punto | null>(null);          // sitio que se va a guardar (vista previa)
   // Qué se elige al tocar el mapa: primero el origen y después el destino
-  readonly mapTarget = signal<'origen' | 'destino'>('origen');
+  readonly mapTarget = signal<PlaceEndpoint>('origen');
   readonly activeTransport = signal<TransportMode>('coche');
   readonly routeOption = signal<RouteOption>('quick');
   readonly calculating = signal(false);
@@ -68,24 +75,31 @@ export class App {
 
   // ---- Datos preparados para las pantallas ----
   protected readonly greeting = computed(() => `Hola, ${this.store.perfil()?.name ?? ''}.`);
-  protected readonly placeOptions = computed(() => this.store.lugares().map((l) => ({ id: l.id, name: nombreLugar(l) })));
-  protected readonly originText = computed(() => (this.store.origen() ? nombreLugar(this.store.origen()!) : '—'));
-  protected readonly destinationText = computed(() => (this.store.destino() ? nombreLugar(this.store.destino()!) : '—'));
+  protected readonly originText = computed(() => this.store.origen()?.nombre ?? '');
+  protected readonly destinationText = computed(() => this.store.destino()?.nombre ?? '');
   protected readonly exploreDescription = computed(() =>
     this.mapTarget() === 'origen'
-      ? 'Toca el mapa para elegir el origen, o usa los desplegables'
-      : 'Toca el mapa para elegir el destino, o usa los desplegables',
+      ? 'Busca el origen o toca el mapa para elegirlo'
+      : 'Busca el destino o toca el mapa para elegirlo',
   );
+  protected readonly tituloBuscador = computed(() => {
+    const titulos: Record<ModoBuscador, string> = { origen: 'Origen', destino: 'Destino', guardar: 'Añadir lugar' };
+    return titulos[this.buscador() ?? 'origen'];
+  });
   protected readonly savedViewState = computed<SavedViewState>(() =>
     this.store.lugares().length + this.store.rutas().length === 0 ? 'empty' : this.savedState(),
   );
 
-  // Mapa: origen y destino, y la línea de la ruta solo en la pestaña Rutas
-  protected readonly pins = computed<MapPin[]>(() =>
-    [this.store.origen(), this.store.destino()]
-      .filter((lugar) => lugar !== null)
-      .map((lugar) => ({ label: nombreLugar(lugar), position: [lugar.latitud, lugar.longitud] })),
-  );
+  // Mapa: origen, destino y el sitio en vista previa; la línea de la ruta solo en la pestaña Rutas
+  protected readonly pins = computed<MapPin[]>(() => {
+    if (this.preview()) {
+      const p = this.preview()!;
+      return [{ label: p.nombre.split(',')[0], position: [p.latitud, p.longitud] }];
+    }
+    return [this.store.origen(), this.store.destino()]
+      .filter((punto) => punto !== null)
+      .map((punto) => ({ label: punto.nombre.split(',')[0], position: [punto.latitud, punto.longitud] }));
+  });
   protected readonly routeLine = computed(() => {
     const ruta = this.store.rutaCalculada();
     if (this.activeTab() !== 'rutas' || !ruta) return null;
@@ -131,45 +145,88 @@ export class App {
   protected selectTab(tab: BottomTab): void {
     this.vehicleMode.set(null);
     this.exploreState.set('principal');
+    this.preview.set(null);
     this.savedState.set('default');
     this.activeTab.set(tab);
     if (tab === 'rutas') {
-      void this.calculate(); // siempre con los datos actuales (lugares, vehículo...)
+      void this.calculate(); // siempre con los datos actuales (origen, destino, vehículo...)
     }
   }
 
-    protected handleQuickAction(action: QuickAction): void {
+  protected handleQuickAction(action: QuickAction): void {
     if (action === 'ubicacion') {
-      this.locate();
+      this.locate(this.mapTarget());
     } else {
       this.selectTab(action);
     }
   }
 
-  // Pide al navegador la ubicación del usuario y la marca en el mapa
-    // Pide al navegador la ubicación del usuario y la usa como origen
-  private locate(): void {
+  // ---- Buscador ----
+  protected abrirBuscador(modo: ModoBuscador): void {
+    if (modo === 'guardar') this.selectTab('explorar');
+    this.store.limpiarSugerencias();
+    this.buscador.set(modo);
+  }
+
+  protected cerrarBuscador(): void {
+    this.store.limpiarSugerencias();
+    this.buscador.set(null);
+  }
+
+  // Lo elegido en el buscador: origen, destino, o vista previa para guardarlo
+  protected elegirPunto(punto: Punto): void {
+    const modo = this.buscador();
+    this.cerrarBuscador();
+    if (modo === 'guardar') {
+      this.preview.set(punto);
+      this.exploreState.set('preview');
+    } else if (modo) {
+      this.usarComo(punto, modo);
+    }
+  }
+
+  protected usarUbicacion(): void {
+    const modo = this.buscador();
+    this.cerrarBuscador();
+    if (modo && modo !== 'guardar') this.locate(modo);
+  }
+
+  // ---- Vista previa de un lugar antes de guardarlo ----
+  protected async guardarPreview(): Promise<void> {
+    const punto = this.preview();
+    if (punto && (await this.store.guardarLugar(punto))) {
+      this.selectTab('guardados');
+    }
+  }
+
+  protected cancelarPreview(): void {
+    this.preview.set(null);
+    this.exploreState.set('principal');
+  }
+
+  // ---- Mapa y ubicación ----
+  // Al tocar el mapa en Explorar: ese punto (con su nombre real) pasa a ser el origen o el destino
+  protected async pickOnMap([latitud, longitud]: [number, number]): Promise<void> {
+    if (this.activeTab() !== 'explorar' || this.exploreState() !== 'principal') return;
+    const como = this.mapTarget();
+    this.usarComo(await this.store.puntoDelMapa(latitud, longitud), como);
+  }
+
+  // Pide al navegador la ubicación del usuario y la usa como origen o destino
+  private locate(como: PlaceEndpoint): void {
     if (!navigator.geolocation) {
       this.store.aviso.set('Tu navegador no permite obtener la ubicación.');
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (posicion) => void this.usePoint([posicion.coords.latitude, posicion.coords.longitude], 'origen'),
+      ({ coords }) => this.usarComo({ nombre: 'Mi ubicación', latitud: coords.latitude, longitud: coords.longitude }, como),
       () => this.store.aviso.set('No se ha podido obtener tu ubicación (¿has dado permiso?).'),
     );
   }
 
-  // Al tocar el mapa en Explorar: ese punto pasa a ser el origen o el destino
-  protected pickOnMap(posicion: [number, number]): void {
-    if (this.activeTab() === 'explorar' && this.exploreState() === 'principal') {
-      void this.usePoint(posicion, this.mapTarget());
-    }
-  }
-
-  private async usePoint([latitud, longitud]: [number, number], como: 'origen' | 'destino'): Promise<void> {
-    if (await this.store.usarPunto(latitud, longitud, como)) {
-      this.mapTarget.set(como === 'origen' ? 'destino' : 'origen'); // el siguiente toque elige el otro
-    }
+  private usarComo(punto: Punto, como: PlaceEndpoint): void {
+    (como === 'origen' ? this.store.origen : this.store.destino).set(punto);
+    this.mapTarget.set(como === 'origen' ? 'destino' : 'origen'); // el siguiente toque elige el otro
   }
 
   // ---- Rutas ----
@@ -186,7 +243,6 @@ export class App {
     if (this.activeTab() === 'rutas') void this.calculate();
   }
 
-
   protected selectRouteOption(option: RouteOption): void {
     this.routeOption.set(option);
     void this.calculate();
@@ -198,29 +254,19 @@ export class App {
     this.calculating.set(false);
   }
 
-  // ---- Lugares ----
-  protected openAddPlace(): void {
-    this.selectTab('explorar');
-    this.exploreState.set('not-found');
-    this.placeError.set(null);
-  }
-
-  protected async addPlaceByName(nombre: string): Promise<void> {
-    this.placeAdded(await this.store.anadirLugarPorNombre(nombre));
-  }
-
-  protected async addPlaceByCoordinates(coordenadas: Coordinates): Promise<void> {
-    this.placeAdded(await this.store.anadirLugarPorCoordenadas(coordenadas.latitude, coordenadas.longitude));
-  }
-
-  private placeAdded(error: string | null): void {
-    this.placeError.set(error);
-    if (error === null) this.selectTab('guardados');
-  }
-
+  // ---- Lugares guardados ----
   protected async deletePlace(lugar: SavedPlace): Promise<void> {
     const ok = await this.store.eliminarLugar(lugar.id);
     this.savedState.set(ok ? 'default' : 'in-use-error');
+  }
+
+  // Tocar un lugar guardado: se usa como destino y se vuelve a Explorar
+  protected selectPlace(lugar: SavedPlace): void {
+    const punto = this.store.puntosGuardados().find((p) => p.idLugar === lugar.id);
+    if (punto) {
+      this.usarComo(punto, 'destino');
+      this.selectTab('explorar');
+    }
   }
 
   protected deleteRoute(ruta: SavedRoute): void {

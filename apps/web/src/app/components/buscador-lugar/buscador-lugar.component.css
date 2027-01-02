@@ -1,0 +1,100 @@
+/* Panel a pantalla completa encima del mapa */
+.buscador {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  overflow-y: auto;
+  background: var(--color-canvas);
+}
+
+.buscador__cabecera {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.buscador__volver {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-white-warm);
+  color: var(--color-text);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.buscador__campo {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-input-border);
+  border-radius: 12px;
+  background: var(--color-white-warm);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.buscador__titulo {
+  margin: 4px 0 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.buscador__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.buscador__opcion {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-white-warm);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.buscador__opcion:hover {
+  background: var(--color-input);
+}
+
+.buscador__opcion span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.buscador__opcion small {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.buscador__icono {
+  flex: 0 0 auto;
+}
+
+.buscador__ayuda {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}

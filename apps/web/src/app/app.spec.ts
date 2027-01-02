@@ -78,21 +78,48 @@ describe('App', () => {
     expect(api.iniciarSesion).toHaveBeenCalledWith('ana@trazo.es', 'Secreta1');
     expect(compiled.querySelector('app-explore')).not.toBeNull();
     expect(compiled.textContent).toContain('Hola, Ana.');
-    expect(compiled.textContent).toContain('Casa');
+    expect(api.lugares).toHaveBeenCalled(); // también ha cargado sus lugares
   });
 
-  it('en bici calcula la ruta entre sus lugares y muestra duración y calorías', async () => {
+    it('elige origen y destino en el buscador y calcula la ruta en bici', async () => {
     TestBed.inject(TokenService).guardar('tok'); // ya tenía sesión
     const fixture = TestBed.createComponent(App);
     let compiled = await pintar(fixture);
+
+    // Origen: se abre el buscador y se elige el lugar guardado "Casa"
+    compiled.querySelectorAll<HTMLButtonElement>('.journey-location')[0].click();
+    compiled = await pintar(fixture);
+    elegirOpcion(compiled, 'Casa');
+    compiled = await pintar(fixture);
+
+    // Destino: igual, con "Trabajo"
+    compiled.querySelectorAll<HTMLButtonElement>('.journey-location')[1].click();
+    compiled = await pintar(fixture);
+    elegirOpcion(compiled, 'Trabajo');
+    compiled = await pintar(fixture);
 
     compiled.querySelector<HTMLButtonElement>('.transport-option:nth-child(2)')?.click(); // Bici
     compiled.querySelector<HTMLButtonElement>('.route-card__search')?.click();
     compiled = await pintar(fixture);
 
-    expect(api.calcularRuta).toHaveBeenCalledWith('l1', 'l2', 'BICICLETA', 'RAPIDA', undefined);
+    expect(api.calcularRuta).toHaveBeenCalledWith(
+      { nombre: 'Casa', latitud: 39.98, longitud: -0.05, idLugar: 'l1' },
+      { nombre: 'Trabajo', latitud: 39.99, longitud: -0.07, idLugar: 'l2' },
+      'BICICLETA',
+      'RAPIDA',
+      undefined,
+    );
     expect(compiled.querySelector('app-routes')).not.toBeNull();
     expect(compiled.textContent).toContain('11 min');
     expect(compiled.textContent).toContain('95 kcal');
   });
 });
+
+// Pulsa la opción del buscador que contiene ese texto
+function elegirOpcion(compiled: HTMLElement, texto: string): void {
+  const opcion = Array.from(compiled.querySelectorAll<HTMLButtonElement>('.buscador__opcion')).find((boton) =>
+    boton.textContent?.includes(texto),
+  );
+  opcion?.click();
+}
+
