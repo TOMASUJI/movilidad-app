@@ -1,17 +1,3 @@
-<nav class="saved-preview" aria-label="Vista previa de estados guardados">
-  <span>Vista previa</span>
-  @for (preview of previewStates; track preview.id) {
-    <button
-      type="button"
-      [class.saved-preview__button--active]="activeState() === preview.id"
-      [attr.aria-pressed]="activeState() === preview.id"
-      (click)="changeState(preview.id)"
-    >
-      {{ preview.label }}
-    </button>
-  }
-</nav>
-
 <main class="saved-page">
   <header class="saved-header">
     <div>

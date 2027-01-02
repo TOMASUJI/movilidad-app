@@ -1,34 +1,4 @@
 <main class="auth-stage">
-  <nav class="preview-toolbar" aria-label="Vista previa de estados">
-    <span class="preview-label">Vista previa de estados</span>
-    <button
-      type="button"
-      class="preview-option"
-      [class.preview-option--selected]="previewState() === 'normal'"
-      [attr.aria-pressed]="previewState() === 'normal'"
-      (click)="selectPreviewState('normal')"
-    >
-      Normal
-    </button>
-    <button
-      type="button"
-      class="preview-option"
-      [class.preview-option--selected]="previewState() === 'login-error'"
-      [attr.aria-pressed]="previewState() === 'login-error'"
-      (click)="selectPreviewState('login-error')"
-    >
-      Error login
-    </button>
-    <button
-      type="button"
-      class="preview-option"
-      [class.preview-option--selected]="previewState() === 'register-error'"
-      [attr.aria-pressed]="previewState() === 'register-error'"
-      (click)="selectPreviewState('register-error')"
-    >
-      Error registro
-    </button>
-  </nav>
 
   <section
     class="auth-card"
@@ -125,7 +95,7 @@
               height="18"
               alt=""
             />
-            <input id="auth-name" name="name" type="text" autocomplete="name" value="Ana Martínez" />
+            <input id="auth-name" name="name" type="text" autocomplete="name" (input)="nombre.set(valor($event))" />
           </div>
         </div>
       }
@@ -148,7 +118,7 @@
             name="email"
             type="email"
             autocomplete="email"
-            value="ana.martinez@gmail.com"
+            (input)="correo.set(valor($event))"
             [attr.aria-invalid]="isRegisterError()"
             [attr.aria-describedby]="isRegisterError() ? 'auth-error' : null"
           />
@@ -184,7 +154,8 @@
             name="password"
             type="password"
             autocomplete="current-password"
-            value="trazomockup"
+            (input)="contrasena.set(valor($event))"
+            (keydown.enter)="enviar()"
             [attr.aria-invalid]="isLoginError()"
             [attr.aria-describedby]="isLoginError() ? 'auth-error' : null"
           />
@@ -215,7 +186,7 @@
         </button>
       }
 
-      <button class="submit-button" type="button">
+      <button class="submit-button" type="button" (click)="enviar()">
         <img
           ngSrc="/assets/trazo/icon-arrow-right.svg"
           width="20"

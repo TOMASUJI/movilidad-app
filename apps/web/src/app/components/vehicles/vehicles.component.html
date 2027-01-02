@@ -1,21 +1,8 @@
-<nav class="vehicles-preview" aria-label="Vista previa de estados del vehículo">
-  @for (preview of previewStates; track preview.id) {
-    <button
-      type="button"
-      [class.vehicles-preview__button--active]="activeState() === preview.id"
-      [attr.aria-pressed]="activeState() === preview.id"
-      (click)="changeState(preview.id)"
-    >
-      {{ preview.label }}
-    </button>
-  }
-</nav>
-
 @if (activeState() === 'delete-active-error') {
   <main class="vehicles-background" aria-label="Vehículo en ruta activa">
     <p class="vehicles-kicker">TUS VEHÍCULOS</p>
     <h1>Mis vehículos</h1>
-    <p class="vehicles-background__subtitle">Gestiona tus coches · 2 vehículos</p>
+    <p class="vehicles-background__subtitle">Gestiona tus coches</p>
     <article class="vehicles-summary vehicles-summary--active">
       <div class="vehicles-summary__heading">
         <img ngSrc="/assets/trazo/profile-car.svg" width="21" height="21" alt="" />
@@ -53,44 +40,34 @@
         <div class="vehicles-field-grid">
           <label class="vehicles-field">
             <span>Marca</span>
-            <select [value]="vehicleForm().brand" (change)="setSelectField('brand', $event)">
-              @for (brand of brandOptions; track brand) {
-                <option [value]="brand">{{ brand }}</option>
-              }
-            </select>
+            <input class="vehicles-control" type="text" [value]="vehicleForm().brand" (input)="setInputField('brand', $event)" />
           </label>
           <label class="vehicles-field">
             <span>Modelo</span>
-            <select [value]="vehicleForm().model" (change)="setSelectField('model', $event)">
-              @for (model of modelOptions; track model) {
-                <option [value]="model">{{ model }}</option>
-              }
-            </select>
+            <input class="vehicles-control" type="text" [value]="vehicleForm().model" (input)="setInputField('model', $event)" />
           </label>
         </div>
         <label class="vehicles-field">
           <span>Matrícula</span>
           <input
-            class="vehicles-control vehicles-control--invalid"
+            class="vehicles-control"
+            [class.vehicles-control--invalid]="errorMessage()"
             name="vehiclePlate"
             type="text"
             [value]="vehicleForm().plate"
             (input)="setInputField('plate', $event)"
-            aria-invalid="true"
+            [readOnly]="isEditing()"
+            [attr.aria-invalid]="!!errorMessage()"
             aria-describedby="vehicle-plate-error"
           />
-          <small id="vehicle-plate-error" class="vehicles-field__error">
-            Este vehículo ya está registrado
-          </small>
+          @if (errorMessage()) {
+            <small id="vehicle-plate-error" class="vehicles-field__error">{{ errorMessage() }}</small>
+          }
         </label>
         <div class="vehicles-field-grid">
           <label class="vehicles-field">
             <span>Motor</span>
-            <select [value]="vehicleForm().engine" (change)="setSelectField('engine', $event)">
-              @for (engine of engineOptions; track engine) {
-                <option [value]="engine">{{ engine }}</option>
-              }
-            </select>
+            <input class="vehicles-control" type="text" placeholder="1,5 L híbrido" [value]="vehicleForm().engine" (input)="setInputField('engine', $event)" />
           </label>
           <label class="vehicles-field">
             <span>Combustible</span>
@@ -112,6 +89,10 @@
             />
             <span>L / 100 km</span>
           </span>
+        </label>
+        <label class="vehicles-default">
+          <input type="checkbox" [checked]="vehicleForm().isPrimary" (change)="togglePrimary()" />
+          Usar como vehículo por defecto
         </label>
         <button class="button-primary" type="button" (click)="submitVehicle()">
           Añadir vehículo
@@ -145,25 +126,23 @@
         <label class="vehicles-field">
           <span>Matrícula</span>
           <input
-            class="vehicles-control vehicles-control--invalid"
+            class="vehicles-control"
+            [class.vehicles-control--invalid]="errorMessage()"
             name="vehiclePlate"
             type="text"
             [value]="vehicleForm().plate"
             (input)="setInputField('plate', $event)"
-            aria-invalid="true"
+            [readOnly]="isEditing()"
+            [attr.aria-invalid]="!!errorMessage()"
             aria-describedby="vehicle-plate-error"
           />
-          <small id="vehicle-plate-error" class="vehicles-field__error">
-            No se permite cambiar la matrícula
-          </small>
+          @if (errorMessage()) {
+            <small id="vehicle-plate-error" class="vehicles-field__error">{{ errorMessage() }}</small>
+          }
         </label>
         <label class="vehicles-field">
           <span>Motor</span>
-          <select [value]="vehicleForm().engine" (change)="setSelectField('engine', $event)">
-            @for (engine of engineOptions; track engine) {
-              <option [value]="engine">{{ engine }}</option>
-            }
-          </select>
+          <input class="vehicles-control" type="text" [value]="vehicleForm().engine" (input)="setInputField('engine', $event)" />
         </label>
         <label class="vehicles-field">
           <span>Consumo medio</span>
@@ -180,13 +159,13 @@
         <button class="vehicles-delete-link" type="button" (click)="requestDelete()">
           Eliminar vehículo
         </button>
+        <label class="vehicles-default">
+          <input type="checkbox" [checked]="vehicleForm().isPrimary" (change)="togglePrimary()" />
+          Usar como vehículo por defecto
+        </label>
         <button class="button-primary" type="button" (click)="submitVehicle()">
           Guardar cambios
         </button>
-        <div class="alert-banner" role="alert">
-          <img ngSrc="/assets/trazo/icon-error.svg" width="16" height="16" alt="" />
-          <span>No se permite cambiar la matrícula</span>
-        </div>
       </section>
     }
   </main>

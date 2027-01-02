@@ -1,13 +1,9 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import type { TransportMode } from '../explore/explore.component';
 
-export type RoutesState =
-  | 'results'
-  | 'missing-vehicle'
-  | 'invalid-destination';
-
-type RouteOption = 'quick' | 'short' | 'eco' | 'economical';
+export type RoutesState = 'results' | 'missing-vehicle' | 'invalid-destination';
+export type RouteOption = 'quick' | 'short' | 'eco' | 'economical';
 
 @Component({
   selector: 'app-routes',
@@ -17,30 +13,26 @@ type RouteOption = 'quick' | 'short' | 'eco' | 'economical';
 })
 export class RoutesComponent {
   readonly state = input<RoutesState>('results');
-  readonly originText = input('Casa');
-  readonly destinationText = input('Trabajo');
+  readonly originText = input('');
+  readonly destinationText = input('');
   readonly activeTransport = input<TransportMode>('coche');
+  readonly routeOption = input<RouteOption>('quick');
+  // Los datos de la ruta ya preparados para mostrar ("12 min", "9,0 km", "1,25 €")
+  readonly durationText = input('—');
+  readonly distanceText = input('—');
+  readonly costText = input('—');
+  readonly costLabel = input('Coste estimado');
+  readonly saved = input(false);
 
-  readonly stateChange = output<RoutesState>();
   readonly transportChange = output<TransportMode>();
+  readonly routeOptionChange = output<RouteOption>();
+  readonly saveRoute = output<void>();
   readonly backToExplore = output<void>();
-  readonly startNavigation = output<void>();
   readonly addVehicle = output<void>();
   readonly editDestination = output<void>();
 
   protected readonly activeState = linkedSignal(() => this.state());
-  protected readonly activeRouteOption = signal<RouteOption>('eco');
-  protected readonly isSaved = signal(false);
   protected readonly isCollapsed = signal(false);
-
-  protected readonly previewStates: ReadonlyArray<{
-    id: RoutesState;
-    label: string;
-  }> = [
-    { id: 'results', label: 'Resultados' },
-    { id: 'missing-vehicle', label: 'Vehículo' },
-    { id: 'invalid-destination', label: 'Destino' },
-  ];
 
   protected readonly transportModes: ReadonlyArray<{
     id: TransportMode;
@@ -59,18 +51,20 @@ export class RoutesComponent {
   }> = [
     { id: 'quick', label: 'Rápida' },
     { id: 'short', label: 'Corta' },
-    {
-      id: 'eco',
-      label: 'Eco',
-      icon: '/assets/trazo/route-eco-leaf.svg',
-    },
+    { id: 'eco', label: 'Eco', icon: '/assets/trazo/route-eco-leaf.svg' },
     { id: 'economical', label: 'Económica' },
   ];
 
-  protected changeState(state: RoutesState): void {
-    this.activeState.set(state);
-    this.stateChange.emit(state);
-  }
+  // Título del panel según el tipo de ruta elegido
+  protected readonly optionTitle = computed(() => {
+    const titulos: Record<RouteOption, string> = {
+      quick: 'La ruta más rápida',
+      short: 'La ruta más corta',
+      eco: 'Un camino más tranquilo',
+      economical: 'La ruta más económica',
+    };
+    return titulos[this.routeOption()];
+  });
 
   protected toggleSheet(): void {
     this.isCollapsed.update((collapsed) => !collapsed);

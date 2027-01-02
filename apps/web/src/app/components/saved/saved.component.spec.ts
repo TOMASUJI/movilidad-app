@@ -70,11 +70,9 @@ describe('SavedComponent', () => {
     });
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    const stateButtons = compiled.querySelectorAll<HTMLButtonElement>(
-      '.saved-preview button',
-    );
 
-    stateButtons.item(1).click();
+
+    fixture.componentRef.setInput('state', 'in-use-error');
     fixture.detectChanges();
     expect(compiled.textContent).toContain(
       'No se puede eliminar un lugar en uso actualmente',
@@ -82,11 +80,11 @@ describe('SavedComponent', () => {
     compiled.querySelector<HTMLButtonElement>('.saved-place__delete')?.click();
     expect(deleteRequested).toBe(true);
 
-    stateButtons.item(2).click();
+    fixture.componentRef.setInput('state', 'alias-success');
     fixture.detectChanges();
     expect(compiled.textContent).toContain('Alias asignado con éxito');
 
-    stateButtons.item(3).click();
+   fixture.componentRef.setInput('state', 'empty');
     fixture.detectChanges();
     expect(compiled.textContent).toContain('Todos · 0');
     expect(compiled.textContent).toContain('No tienes lugares guardados');

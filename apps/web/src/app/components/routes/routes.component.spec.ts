@@ -1,97 +1,58 @@
 import { TestBed } from '@angular/core/testing';
-import { RoutesComponent, type RoutesState } from './routes.component';
+import { RoutesComponent, type RouteOption } from './routes.component';
 
 describe('RoutesComponent', () => {
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [RoutesComponent],
-    }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [RoutesComponent] }).compileComponents();
   });
 
-  it('switches route previews and emits their actions', () => {
+  it('muestra los datos de la ruta que recibe y avisa al cambiar de tipo o guardar', () => {
     const fixture = TestBed.createComponent(RoutesComponent);
-    const states: RoutesState[] = [];
-    const transportChanges: string[] = [];
-    let vehicleRequested = false;
-    let destinationEditRequested = false;
-    let navigationRequested = false;
-    let backRequested = false;
-
-    fixture.componentInstance.stateChange.subscribe((state) => states.push(state));
-    fixture.componentInstance.transportChange.subscribe((mode) =>
-      transportChanges.push(mode),
-    );
-    fixture.componentInstance.addVehicle.subscribe(() => {
-      vehicleRequested = true;
-    });
-    fixture.componentInstance.editDestination.subscribe(() => {
-      destinationEditRequested = true;
-    });
-    fixture.componentInstance.startNavigation.subscribe(() => {
-      navigationRequested = true;
-    });
-    fixture.componentInstance.backToExplore.subscribe(() => {
-      backRequested = true;
-    });
+    fixture.componentRef.setInput('originText', 'Casa');
+    fixture.componentRef.setInput('destinationText', 'Trabajo');
+    fixture.componentRef.setInput('durationText', '12 min');
+    fixture.componentRef.setInput('distanceText', '9,0 km');
+    fixture.componentRef.setInput('costText', '1,25 €');
+    const opciones: RouteOption[] = [];
+    let guardada = false;
+    fixture.componentInstance.routeOptionChange.subscribe((opcion) => opciones.push(opcion));
+    fixture.componentInstance.saveRoute.subscribe(() => (guardada = true));
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    const previewButtons = compiled.querySelectorAll<HTMLButtonElement>(
-      '.routes-preview__button',
+
+    expect(compiled.textContent).toContain('La ruta más rápida');
+    expect(compiled.textContent).toContain('12 min');
+    expect(compiled.textContent).toContain('9,0 km');
+    expect(compiled.textContent).toContain('1,25 €');
+
+    compiled.querySelector<HTMLButtonElement>('.routes-options__option:nth-child(2)')?.click();
+    compiled.querySelector<HTMLButtonElement>('.routes-save')?.click();
+    expect(opciones).toEqual(['short']);
+    expect(guardada).toBe(true);
+  });
+
+  it('en bici no deja elegir la ruta económica', () => {
+    const fixture = TestBed.createComponent(RoutesComponent);
+    fixture.componentRef.setInput('activeTransport', 'bici');
+    fixture.detectChanges();
+    const economica = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      '.routes-options__option:nth-child(4)',
     );
 
-    compiled.querySelector<HTMLButtonElement>('.button-primary')?.click();
-    compiled
-      .querySelector<HTMLButtonElement>('[aria-label="Medio de transporte"] button:nth-child(2)')
-      ?.click();
-    previewButtons.item(1).click();
-    fixture.detectChanges();
+    expect(economica?.textContent).toContain('Económica');
+    expect(economica?.disabled).toBe(true);
+  });
 
-    expect(navigationRequested).toBe(true);
-    expect(transportChanges).toEqual(['bici']);
+  it('sin vehículo pide añadir uno', () => {
+    const fixture = TestBed.createComponent(RoutesComponent);
+    fixture.componentRef.setInput('state', 'missing-vehicle');
+    let anadir = false;
+    fixture.componentInstance.addVehicle.subscribe(() => (anadir = true));
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+
     expect(compiled.textContent).toContain('Sin vehículo seleccionado');
-    expect(states).toEqual(['missing-vehicle']);
     compiled.querySelector<HTMLButtonElement>('.button-primary')?.click();
-    expect(vehicleRequested).toBe(true);
-
-    previewButtons.item(2).click();
-    fixture.detectChanges();
-    expect(compiled.textContent).toContain('Destino no válido o ruta no encontrada');
-
-    compiled.querySelector<HTMLButtonElement>('.routes-text-action')?.click();
-    compiled
-      .querySelector<HTMLButtonElement>('[aria-label="Volver a explorar"]')
-      ?.click();
-    expect(states).toEqual(['missing-vehicle', 'invalid-destination']);
-    expect(destinationEditRequested).toBe(true);
-    expect(backRequested).toBe(true);
-  });
-
-  it('collapses the detailed sheet and reopens it from the summary', () => {
-    const fixture = TestBed.createComponent(RoutesComponent);
-    fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    const handle = compiled.querySelector<HTMLButtonElement>(
-      '.routes-panel__handle',
-    );
-
-    expect(handle?.getAttribute('aria-expanded')).toBe('true');
-    handle?.click();
-    fixture.detectChanges();
-
-    expect(handle?.getAttribute('aria-expanded')).toBe('false');
-    expect(
-      compiled.querySelector('.routes-panel__details')?.getAttribute('aria-hidden'),
-    ).toBe('true');
-    expect(compiled.querySelector('.routes-panel__summary')?.textContent).toContain(
-      '9 min · 2,6 km',
-    );
-
-    compiled.querySelector<HTMLButtonElement>('.routes-panel__summary')?.click();
-    fixture.detectChanges();
-
-    expect(handle?.getAttribute('aria-expanded')).toBe('true');
-    expect(
-      compiled.querySelector('.routes-panel__details')?.getAttribute('aria-hidden'),
-    ).toBe('false');
+    expect(anadir).toBe(true);
   });
 });

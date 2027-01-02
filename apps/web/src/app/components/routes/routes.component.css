@@ -52,3 +52,9 @@
 .routes-endpoints__row{color:var(--color-text);font-size:var(--font-size-body);font-weight:600}
 .routes-text-action{align-self:center;text-decoration:underline}
 @media(prefers-reduced-motion:reduce){.routes-panel__details,.routes-panel__chevron{transition:none}}
+
+/* Ruta ya guardada: el botón se rellena (HU22) */
+.routes-save[aria-pressed='true']{background:var(--color-accent)}
+.routes-save[aria-pressed='true'] img{filter:brightness(0) invert(1)}
+/* Tipo de ruta que no sirve para el transporte elegido (Económica solo en coche) */
+.routes-options__option:disabled{opacity:.4;cursor:not-allowed}

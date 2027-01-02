@@ -1,154 +1,98 @@
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { App } from './app';
+import { TokenService } from './api/token.service';
+import { TrazoApi } from './api/trazo-api.service';
+import type { Lugar, RutaCalculada, Usuario } from './api/api.models';
+
+// Datos de prueba
+const ANA: Usuario = {
+  id: 'u1',
+  correo: 'ana@trazo.es',
+  nombre: 'Ana',
+  telefono: null,
+  ciudad: 'Castellón',
+  idVehiculoDefecto: null,
+  tipoRutaDefecto: null,
+};
+const CASA: Lugar = { id: 'l1', nombre: 'C/ Mayor, 1', latitud: 39.98, longitud: -0.05, alias: 'Casa', favorito: false };
+const TRABAJO: Lugar = { id: 'l2', nombre: 'UJI', latitud: 39.99, longitud: -0.07, alias: 'Trabajo', favorito: false };
+const RUTA: RutaCalculada = {
+  distanciaKm: 4.2,
+  duracionMinutos: 11,
+  trayecto: { type: 'LineString', coordinates: [[-0.05, 39.98], [-0.07, 39.99]] },
+};
+
+// Mock de TrazoApi: la App se prueba sin servidor, como con Mockito en Java
+function apiFalsa() {
+  return {
+    iniciarSesion: vi.fn().mockResolvedValue({ token: 'tok' }),
+    yo: vi.fn().mockResolvedValue(ANA),
+    vehiculos: vi.fn().mockRejectedValue(new Error('404')), // sin vehículos: la API responde 404
+    lugares: vi.fn().mockResolvedValue([CASA, TRABAJO]),
+    rutas: vi.fn().mockResolvedValue([]),
+    calcularRuta: vi.fn().mockResolvedValue(RUTA),
+    coste: vi.fn().mockResolvedValue({ valor: 95, unidad: 'kcal', tipo: 'CALORIAS' }),
+  };
+}
 
 describe('App', () => {
+  let api: ReturnType<typeof apiFalsa>;
+
   beforeEach(async () => {
+    api = apiFalsa();
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [{ provide: TrazoApi, useValue: api }],
     }).compileComponents();
+    TestBed.inject(TokenService).borrar();
   });
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
-
-  it('should render the map, explore overlay, and bottom navigation', () => {
-    const fixture = TestBed.createComponent(App);
+  async function pintar(fixture: ReturnType<typeof TestBed.createComponent<App>>): Promise<HTMLElement> {
     fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(
-      compiled.querySelector('[aria-label="Mapa interactivo centrado en Madrid"]'),
-    ).not.toBeNull();
+    await new Promise((fin) => setTimeout(fin)); // deja terminar las respuestas (falsas) de la API
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('sin sesión muestra el acceso', async () => {
+    const compiled = await pintar(TestBed.createComponent(App));
+
+    expect(compiled.querySelector('app-auth')).not.toBeNull();
+    expect(compiled.querySelector('app-explore')).toBeNull();
+  });
+
+  it('al iniciar sesión carga los datos del usuario y muestra Explorar', async () => {
+    const fixture = TestBed.createComponent(App);
+    let compiled = await pintar(fixture);
+
+    const correo = compiled.querySelector<HTMLInputElement>('#auth-email')!;
+    correo.value = 'ana@trazo.es';
+    correo.dispatchEvent(new Event('input'));
+    const contrasena = compiled.querySelector<HTMLInputElement>('#auth-password')!;
+    contrasena.value = 'Secreta1';
+    contrasena.dispatchEvent(new Event('input'));
+    compiled.querySelector<HTMLButtonElement>('.submit-button')?.click();
+    compiled = await pintar(fixture);
+
+    expect(api.iniciarSesion).toHaveBeenCalledWith('ana@trazo.es', 'Secreta1');
     expect(compiled.querySelector('app-explore')).not.toBeNull();
-    expect(compiled.querySelector('app-bottom-nav')).not.toBeNull();
+    expect(compiled.textContent).toContain('Hola, Ana.');
+    expect(compiled.textContent).toContain('Casa');
   });
 
-  it('should activate the routes tab when searching routes', () => {
+  it('en bici calcula la ruta entre sus lugares y muestra duración y calorías', async () => {
+    TestBed.inject(TokenService).guardar('tok'); // ya tenía sesión
     const fixture = TestBed.createComponent(App);
-    fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
+    let compiled = await pintar(fixture);
 
+    compiled.querySelector<HTMLButtonElement>('.transport-option:nth-child(2)')?.click(); // Bici
     compiled.querySelector<HTMLButtonElement>('.route-card__search')?.click();
-    fixture.detectChanges();
+    compiled = await pintar(fixture);
 
-    const activeTab = compiled.querySelector<HTMLButtonElement>(
-      '.bottom-nav__tab[aria-pressed="true"]',
-    );
-    expect(activeTab?.textContent).toContain('Rutas');
+    expect(api.calcularRuta).toHaveBeenCalledWith('l1', 'l2', 'BICICLETA', 'RAPIDA', undefined);
     expect(compiled.querySelector('app-routes')).not.toBeNull();
-    expect(compiled.querySelector('app-explore')).toBeNull();
-  });
-
-  it('returns to explore from the routes header', () => {
-    const fixture = TestBed.createComponent(App);
-    fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-
-    compiled.querySelector<HTMLButtonElement>('.route-card__search')?.click();
-    fixture.detectChanges();
-    compiled.querySelector<HTMLButtonElement>('[aria-label="Volver a explorar"]')?.click();
-    fixture.detectChanges();
-
-    expect(compiled.querySelector('app-routes')).toBeNull();
-    expect(compiled.querySelector('app-explore')).not.toBeNull();
-  });
-
-  it('shows saved items without the map and returns to explore from its actions', () => {
-    const fixture = TestBed.createComponent(App);
-    fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    const savedTab = Array.from(
-      compiled.querySelectorAll<HTMLButtonElement>('.bottom-nav__tab'),
-    ).find((tab) => tab.textContent?.includes('Guardados'));
-
-    savedTab?.click();
-    fixture.detectChanges();
-
-    expect(compiled.querySelector('app-saved')).not.toBeNull();
-    expect(compiled.querySelector('app-map-canvas')).toBeNull();
-    expect(compiled.querySelector('app-explore')).toBeNull();
-
-    compiled.querySelector<HTMLButtonElement>('.saved-header__add')?.click();
-    fixture.detectChanges();
-
-    expect(compiled.querySelector('app-saved')).toBeNull();
-    expect(compiled.querySelector('app-explore')).not.toBeNull();
-  });
-
-  it('shows the profile without the map or explore overlay', () => {
-    const fixture = TestBed.createComponent(App);
-    fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    const profileTab = Array.from(
-      compiled.querySelectorAll<HTMLButtonElement>('.bottom-nav__tab'),
-    ).find((tab) => tab.textContent?.includes('Perfil'));
-
-    profileTab?.click();
-    fixture.detectChanges();
-
-    expect(compiled.querySelector('app-profile')).not.toBeNull();
-    expect(compiled.querySelector('app-map-canvas')).toBeNull();
-    expect(compiled.querySelector('app-explore')).toBeNull();
-    expect(compiled.querySelector('app-routes')).toBeNull();
-  });
-
-  it('opens the vehicle editor from routes and returns to the profile', () => {
-    const fixture = TestBed.createComponent(App);
-    fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-
-    compiled.querySelector<HTMLButtonElement>('.route-card__search')?.click();
-    fixture.detectChanges();
-    compiled.querySelector<HTMLButtonElement>('.routes-preview__button:nth-child(3)')?.click();
-    fixture.detectChanges();
-    compiled.querySelector<HTMLButtonElement>('.button-primary')?.click();
-    fixture.detectChanges();
-
-    expect(compiled.querySelector('app-vehicles')).not.toBeNull();
-    expect(compiled.querySelector('app-map-canvas')).toBeNull();
-    expect(
-      compiled.querySelector<HTMLButtonElement>('.bottom-nav__tab[aria-pressed="true"]')
-        ?.textContent,
-    ).toContain('Perfil');
-
-    compiled.querySelector<HTMLButtonElement>('[aria-label="Volver a Mis vehículos"]')?.click();
-    fixture.detectChanges();
-    expect(compiled.querySelector('app-vehicles')).toBeNull();
-    expect(compiled.querySelector('app-profile')).not.toBeNull();
-  });
-
-  it('opens add and edit vehicle forms from profile and views the active route', () => {
-    const fixture = TestBed.createComponent(App);
-    fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    const profileTab = Array.from(
-      compiled.querySelectorAll<HTMLButtonElement>('.bottom-nav__tab'),
-    ).find((tab) => tab.textContent?.includes('Perfil'));
-
-    profileTab?.click();
-    fixture.detectChanges();
-    compiled.querySelector<HTMLButtonElement>('.button-primary')?.click();
-    fixture.detectChanges();
-    expect(compiled.querySelector('app-vehicles h1')?.textContent).toContain('Añadir vehículo');
-
-    compiled.querySelector<HTMLButtonElement>('[aria-label="Volver a Mis vehículos"]')?.click();
-    fixture.detectChanges();
-    compiled.querySelector<HTMLButtonElement>('[aria-label="Editar Toyota Yaris"]')?.click();
-    fixture.detectChanges();
-    expect(compiled.querySelector('app-vehicles h1')?.textContent).toContain('Editar vehículo');
-
-    compiled.querySelector<HTMLButtonElement>('.vehicles-delete-link')?.click();
-    fixture.detectChanges();
-    compiled.querySelector<HTMLButtonElement>('.vehicles-modal__route')?.click();
-    fixture.detectChanges();
-
-    expect(compiled.querySelector('app-vehicles')).toBeNull();
-    expect(compiled.querySelector('app-routes')).not.toBeNull();
-    expect(
-      compiled.querySelector<HTMLButtonElement>('.bottom-nav__tab[aria-pressed="true"]')
-        ?.textContent,
-    ).toContain('Rutas');
+    expect(compiled.textContent).toContain('11 min');
+    expect(compiled.textContent).toContain('95 kcal');
   });
 });

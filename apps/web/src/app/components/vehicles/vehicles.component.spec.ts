@@ -4,63 +4,43 @@ import type { VehicleFormData } from './vehicles.models';
 
 describe('VehiclesComponent', () => {
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [VehiclesComponent],
-    }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [VehiclesComponent] }).compileComponents();
   });
 
-  it('renders the add form and emits its data and back action', () => {
+  it('envía los datos del formulario y solo muestra el error que le llega', () => {
     const fixture = TestBed.createComponent(VehiclesComponent);
-    let savedVehicle: VehicleFormData | undefined;
-    let backRequested = false;
-    fixture.componentInstance.saveVehicle.subscribe((vehicle) => (savedVehicle = vehicle));
-    fixture.componentInstance.back.subscribe(() => {
-      backRequested = true;
-    });
+    let guardado: VehicleFormData | undefined;
+    fixture.componentInstance.saveVehicle.subscribe((vehiculo) => (guardado = vehiculo));
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).not.toContain('Este vehículo ya está registrado');
 
-    expect(compiled.textContent).toContain('Añadir vehículo');
-    expect(compiled.textContent).toContain('Este vehículo ya está registrado');
-    expect(compiled.querySelector<HTMLInputElement>('input[name="vehiclePlate"]')?.value).toBe(
-      '1234QWR',
-    );
-
+    const matricula = compiled.querySelector<HTMLInputElement>('input[name="vehiclePlate"]')!;
+    matricula.value = '1234BCD';
+    matricula.dispatchEvent(new Event('input'));
+    compiled.querySelector<HTMLInputElement>('.vehicles-default input')?.click();
     compiled.querySelector<HTMLButtonElement>('.vehicles-form .button-primary')?.click();
-    compiled.querySelector<HTMLButtonElement>('.vehicles-back-link')?.click();
+    expect(guardado?.plate).toBe('1234BCD');
+    expect(guardado?.isPrimary).toBe(false); // el ejemplo venía marcado y se ha desmarcado
 
-    expect(savedVehicle?.brand).toBe('Toyota');
-    expect(savedVehicle?.avgConsumption).toBe('6,0');
-    expect(backRequested).toBe(true);
+    fixture.componentRef.setInput('errorMessage', 'Este vehículo ya está registrado');
+    fixture.detectChanges();
+    expect(compiled.textContent).toContain('Este vehículo ya está registrado');
   });
 
-  it('previews edit and active-route deletion error actions', () => {
+  it('si la API no deja borrar, muestra el aviso', () => {
     const fixture = TestBed.createComponent(VehiclesComponent);
-    let deletedVehicle: VehicleFormData | undefined;
-    let routeRequested = false;
     fixture.componentRef.setInput('initialMode', 'edit');
-    fixture.componentInstance.deleteVehicle.subscribe((vehicle) => (deletedVehicle = vehicle));
-    fixture.componentInstance.viewActiveRoute.subscribe(() => {
-      routeRequested = true;
-    });
+    let borrado = false;
+    fixture.componentInstance.deleteVehicle.subscribe(() => (borrado = true));
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-
-    expect(compiled.textContent).toContain('Editar vehículo');
-    expect(compiled.textContent).toContain('Toyota Yaris');
-    expect(compiled.textContent).toContain('1234QWR');
-    expect(compiled.querySelector<HTMLInputElement>('input[name="vehiclePlate"]')?.value).toBe(
-      '1234QWS',
-    );
 
     compiled.querySelector<HTMLButtonElement>('.vehicles-delete-link')?.click();
+    expect(borrado).toBe(true);
+
+    fixture.componentRef.setInput('deleteBlocked', true);
     fixture.detectChanges();
-
-    expect(deletedVehicle?.plate).toBe('1234QWR');
     expect(compiled.textContent).toContain('No se puede eliminar');
-    expect(compiled.textContent).toContain('Casa → Trabajo · Ruta activa');
-    compiled.querySelector<HTMLButtonElement>('.vehicles-modal__route')?.click();
-
-    expect(routeRequested).toBe(true);
   });
 });

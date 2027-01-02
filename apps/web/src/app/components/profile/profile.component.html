@@ -1,15 +1,4 @@
-<nav class="pv" aria-label="Vista previa de estados del perfil">
-  @for (preview of previewStates; track preview.id) {
-    <button
-      type="button"
-      [class.pv-on]="activeState() === preview.id"
-      [attr.aria-pressed]="activeState() === preview.id"
-      (click)="changeState(preview.id)"
-    >
-      {{ preview.label }}
-    </button>
-  }
-</nav>
+
 
 <main class="page">
   <header class="head">
@@ -91,18 +80,6 @@
             <span></span>
           </span>
         </button>
-        <button
-          class="switchrow"
-          type="button"
-          role="switch"
-          [attr.aria-checked]="activePreferences().avoidTolls"
-          (click)="togglePreference('avoidTolls')"
-        >
-          <span>Evitar peajes</span>
-          <span class="switch" [class.switch-on]="activePreferences().avoidTolls">
-            <span></span>
-          </span>
-        </button>
       </article>
 
       <article class="card prefdetail">
@@ -113,11 +90,6 @@
             <span>{{ vehicle.name }}</span>
           </div>
         }
-      </article>
-
-      <article class="card prefdetail">
-        <h2>Cálculo de combustible</h2>
-        <p>Precio por litro: {{ fuelPriceLabel() }}</p>
       </article>
 
       <button class="button-primary" type="button" (click)="submitPreferences()">
@@ -178,10 +150,12 @@
       <button class="button-primary" type="button" (click)="submitProfile()">
         Guardar cambios
       </button>
-      <div class="alert-banner" role="alert">
-        <img ngSrc="/assets/trazo/icon-error.svg" width="16" height="16" alt="" />
-        <span>Modificación no válida</span>
-      </div>
+      @if (profileError()) {
+        <div class="alert-banner" role="alert">
+          <img ngSrc="/assets/trazo/icon-error.svg" width="16" height="16" alt="" />
+          <span>Modificación no válida</span>
+        </div>
+      }
     </section>
   } @else {
     <section class="content" aria-label="Mis vehículos">

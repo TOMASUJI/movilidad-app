@@ -33,6 +33,7 @@ export class ProfileComponent {
   readonly preferences = input<UserPreferences>(SAMPLE_PREFERENCES);
   readonly vehicles = input<readonly VehicleSummary[]>(SAMPLE_VEHICLES);
   readonly state = input<ProfileState>('vehicles');
+  readonly profileError = input(false);
 
   readonly saveProfile = output<UserProfile>();
   readonly savePreferences = output<UserPreferences>();
@@ -164,14 +165,13 @@ export class ProfileComponent {
     }));
   }
 
+  // El aviso de error solo se enseña si la API lo rechaza (lo decide App con el input state)
   protected requestLogout(): void {
     this.logout.emit();
-    this.activeState.set('logout-error');
   }
 
   protected requestDeleteAccount(): void {
     this.deleteAccount.emit();
-    this.activeState.set('delete-account-error');
   }
 
   protected closeDialog(): void {
