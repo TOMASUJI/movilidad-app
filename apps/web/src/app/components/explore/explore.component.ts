@@ -1,21 +1,10 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, input, linkedSignal, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 
-export type ExploreState = 'principal' | 'not-found' | 'invalid-coords';
+export type ExploreState = 'principal' | 'preview';
 export type TransportMode = 'coche' | 'bici' | 'a-pie';
+export type PlaceEndpoint = 'origen' | 'destino';
 export type QuickAction = 'guardados' | 'perfil' | 'ubicacion';
-export type CoordinateField = 'latitude' | 'longitude';
-
-export interface Coordinates {
-  latitude: string;
-  longitude: string;
-}
-
-// Un lugar del usuario tal como se muestra en los desplegables de origen y destino
-export interface PlaceOption {
-  id: string;
-  name: string;
-}
 
 @Component({
   selector: 'app-explore',
@@ -25,35 +14,26 @@ export interface PlaceOption {
 })
 export class ExploreComponent {
   readonly state = input<ExploreState>('principal');
-  readonly searchText = input('');
-  readonly coordinates = input<Coordinates>({ latitude: '', longitude: '' });
   readonly city = input('');
   readonly greeting = input('Hola.');
   readonly originLabel = input('Origen');
+  readonly originText = input('');
   readonly destinationLabel = input('Destino');
-  readonly places = input<readonly PlaceOption[]>([]);
-  readonly originId = input<string | null>(null);
-  readonly destinationId = input<string | null>(null);
   readonly destinationText = input('');
   readonly routeDescription = input('');
   readonly activeTransport = input<TransportMode>('coche');
-  // Mensaje de error de la API al añadir un lugar; null = sin error
-  readonly placeError = input<string | null>(null);
+  readonly previewName = input(''); // nombre del sitio que se va a guardar (estado 'preview')
 
-  readonly stateChange = output<ExploreState>();
-  readonly originChange = output<string>();
-  readonly destinationChange = output<string>();
-  readonly addPlaceByName = output<string>();
-  readonly validateCoordinates = output<Coordinates>();
+  readonly searchPlace = output<PlaceEndpoint>();
   readonly searchRoutes = output<void>();
   readonly swapLocations = output<void>();
   readonly transportChange = output<TransportMode>();
   readonly quickAction = output<QuickAction>();
   readonly menuAction = output<void>();
+  readonly savePreview = output<void>();
+  readonly cancelPreview = output<void>();
 
-  protected readonly activeState = linkedSignal(() => this.state());
-  protected readonly activeSearchText = linkedSignal(() => this.searchText());
-  protected readonly activeCoordinates = linkedSignal(() => this.coordinates());
+  protected readonly activeState = this.state;
 
   protected readonly transportModes: ReadonlyArray<{
     id: TransportMode;
@@ -64,30 +44,4 @@ export class ExploreComponent {
     { id: 'bici', label: 'Bici', icon: '/assets/trazo/explore-bike.svg' },
     { id: 'a-pie', label: 'A pie', icon: '/assets/trazo/explore-foot.svg' },
   ];
-
-  protected valor(evento: Event): string {
-    return (evento.target as HTMLSelectElement).value;
-  }
-
-  protected changeState(state: ExploreState): void {
-    this.activeState.set(state);
-    this.stateChange.emit(state);
-  }
-
-  protected updateSearchText(event: Event): void {
-    this.activeSearchText.set((event.target as HTMLInputElement).value);
-  }
-
-  protected clearSearchText(): void {
-    this.activeSearchText.set('');
-  }
-
-  protected updateCoordinate(field: CoordinateField, event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    this.activeCoordinates.update((coordinates) => ({ ...coordinates, [field]: value }));
-  }
-
-  protected openCoordinatesState(): void {
-    this.changeState('invalid-coords');
-  }
 }

@@ -1,6 +1,5 @@
 <div class="explore-overlay">
   <div class="explore-shell">
-
     @if (activeState() === 'principal') {
       <header class="explore-header">
         <div class="explore-header__welcome">
@@ -35,25 +34,23 @@
         </div>
 
         <div class="journey-locations">
-                    <label class="journey-location">
+          <button
+            class="journey-location"
+            type="button"
+            (click)="searchPlace.emit('origen')"
+          >
             <span class="journey-location__label">{{ originLabel() }}</span>
-            <select class="journey-location__value" (change)="originChange.emit(valor($event))">
-              <option value="" disabled [selected]="!originId()">{{ places().length ? 'Elige un lugar' : 'Toca el mapa para elegir' }}</option>
-              @for (place of places(); track place.id) {
-                <option [value]="place.id" [selected]="place.id === originId()">{{ place.name }}</option>
-              }
-            </select>
-          </label>
+            <span class="journey-location__value">{{ originText() || 'Buscar origen' }}</span>
+          </button>
           <span class="journey-divider" aria-hidden="true"></span>
-          <label class="journey-location">
+          <button
+            class="journey-location"
+            type="button"
+            (click)="searchPlace.emit('destino')"
+          >
             <span class="journey-location__label">{{ destinationLabel() }}</span>
-            <select class="journey-location__value" (change)="destinationChange.emit(valor($event))">
-              <option value="" disabled [selected]="!destinationId()">{{ places().length ? 'Elige un lugar' : 'Toca el mapa para elegir' }}</option>
-              @for (place of places(); track place.id) {
-                <option [value]="place.id" [selected]="place.id === destinationId()">{{ place.name }}</option>
-              }
-            </select>
-          </label>
+            <span class="journey-location__value">{{ destinationText() || 'Buscar destino' }}</span>
+          </button>
         </div>
 
         <button
@@ -144,7 +141,7 @@
             />
           </span>
           <div class="route-card__copy">
-            <h2 id="route-title">Tu mejor ruta a {{ destinationText() }}</h2>
+            <h2 id="route-title">Tu mejor ruta a {{ destinationText() || '…' }}</h2>
             <p>{{ routeDescription() }}</p>
           </div>
         </div>
@@ -162,155 +159,12 @@
           <span>Buscar rutas</span>
         </button>
       </section>
-    } @else if (activeState() === 'not-found') {
-      <div class="state-search">
-        <label class="sr-only" for="explore-search-place">Buscar lugar</label>
-        <input
-          id="explore-search-place"
-          class="state-search__input"
-          type="search"
-          placeholder="Nombre del lugar (p. ej. Castellón)"
-          [value]="activeSearchText()"
-          (input)="updateSearchText($event)"
-          (keydown.enter)="addPlaceByName.emit(activeSearchText())"
-        />
-        <button
-          class="state-search__clear"
-          type="button"
-          aria-label="Borrar búsqueda"
-          (click)="clearSearchText()"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 20 20"
-            width="20"
-            height="20"
-            fill="none"
-          >
-            <path
-              d="m5 5 10 10M15 5 5 15"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-width="1.8"
-            />
-          </svg>
-        </button>
-      </div>
-
-      <section
-        class="route-card add-place-card"
-        aria-labelledby="not-found-title"
-      >
-        <h2 id="not-found-title">Añadir lugar</h2>
-
-        @if (placeError(); as error) {
-          <p class="add-place-card__error" role="alert">{{ error }}</p>
-        }
-        <button class="validate-coordinates" type="button" (click)="addPlaceByName.emit(activeSearchText())">
-          Añadir lugar
-        </button>
-
-
-
-        <button
-          class="add-place-card__link"
-          type="button"
-          (click)="openCoordinatesState()"
-        >
-          Añadir por coordenadas
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 20 20"
-            width="18"
-            height="18"
-            fill="none"
-          >
-            <path
-              d="M4 10h11m-4-4 4 4-4 4"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="1.7"
-            />
-          </svg>
-        </button>
-      </section>
     } @else {
-      <div class="state-search">
-        <label class="sr-only" for="explore-search-coordinates">
-          Buscar dirección o coordenadas
-        </label>
-        <svg
-          class="state-search__icon"
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
-          fill="none"
-        >
-          <circle
-            cx="10.8"
-            cy="10.8"
-            r="6.8"
-            stroke="currentColor"
-            stroke-width="1.8"
-          />
-          <path
-            d="m16 16 4 4"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-width="1.8"
-          />
-        </svg>
-        <input
-          id="explore-search-coordinates"
-          class="state-search__input"
-          type="search"
-          placeholder="Buscar dirección o coordenadas"
-        />
-      </div>
-
-      <section
-        class="route-card add-place-card"
-        aria-labelledby="coordinates-title"
-      >
-        <h2 id="coordinates-title">Añadir lugar</h2>
-        <div class="coordinate-fields">
-          <label class="coordinate-field">
-            <span>Latitud</span>
-            <input
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              [attr.aria-invalid]="!!placeError()"
-              aria-describedby="coordinates-error"
-              [value]="activeCoordinates().latitude"
-              (input)="updateCoordinate('latitude', $event)"
-            />
-          </label>
-          <label class="coordinate-field">
-            <span>Longitud</span>
-            <input
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              [attr.aria-invalid]="!!placeError()"
-              aria-describedby="coordinates-error"
-              [value]="activeCoordinates().longitude"
-              (input)="updateCoordinate('longitude', $event)"
-            />
-          </label>
-        </div>
-        @if (placeError(); as error) {
-          <p id="coordinates-error" class="add-place-card__error" role="alert">{{ error }}</p>
-        }
-        <button
-          class="validate-coordinates"
-          type="button"
-          (click)="validateCoordinates.emit(activeCoordinates())"
-        >
-          Validar coordenadas
-        </button>
+      <section class="route-card add-place-card" aria-labelledby="preview-title">
+        <h2 id="preview-title">Guardar lugar</h2>
+        <p class="preview-place">{{ previewName() }}</p>
+        <button class="validate-coordinates" type="button" (click)="savePreview.emit()">Guardar lugar</button>
+        <button class="add-place-card__link" type="button" (click)="cancelPreview.emit()">Cancelar</button>
       </section>
     }
   </div>

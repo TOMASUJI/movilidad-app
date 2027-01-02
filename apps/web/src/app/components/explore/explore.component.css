@@ -535,3 +535,10 @@ select.journey-location__value {
   font-family: inherit;
   cursor: pointer;
 }
+
+/* Nombre del sitio que se va a guardar */
+.preview-place {
+  margin: 0;
+  color: var(--color-text);
+  font-weight: 600;
+}

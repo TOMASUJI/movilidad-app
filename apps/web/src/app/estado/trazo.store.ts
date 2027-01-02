@@ -1,10 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import type { Coste, ErrorApi, Lugar, ModoTransporte, Ruta, RutaCalculada, TipoRuta, Usuario, Vehiculo } from '../api/api.models';
+import type { Coste, ErrorApi, Lugar, ModoTransporte, Punto, Ruta, RutaCalculada, TipoRuta, Usuario, Vehiculo } from '../api/api.models';
 import { TokenService } from '../api/token.service';
 import { TrazoApi } from '../api/trazo-api.service';
 import type { VehicleFormData } from '../components/vehicles/vehicles.models';
-import { aLugarGuardado, aPerfil, aPreferencias, aResumenVehiculo, aRutaGuardada, tipoMotorDe } from './traducciones';
+import { aLugarGuardado, aPerfil, aPreferencias, aPunto, aResumenVehiculo, aRutaGuardada, tipoMotorDe } from './traducciones';
 
 // Nombre de la excepción que devolvió la API ('WrongPasswordException', ...), o null si no es de la API
 export function errorDe(fallo: unknown): string | null {
@@ -14,7 +14,6 @@ export function errorDe(fallo: unknown): string | null {
   return null;
 }
 
-
 // Mensaje para el usuario que acompaña al error de la API ('No se ha encontrado ningún lugar...')
 export function mensajeDe(fallo: unknown): string {
   if (fallo instanceof HttpErrorResponse && fallo.error && typeof fallo.error === 'object') {
@@ -22,6 +21,8 @@ export function mensajeDe(fallo: unknown): string {
   }
   return 'No se ha podido conectar con el servidor.';
 }
+
+const ESPERA_BUSQUEDA_MS = 350; // Se busca cuando el usuario deja de escribir un momento
 
 // El ViewModel de la aplicación (MVVM): guarda el estado en signals y habla con la API.
 // Los componentes solo leen estos signals y llaman a sus métodos.
@@ -38,16 +39,21 @@ export class TrazoStore {
   readonly rutas = signal<Ruta[]>([]);
   readonly errorAcceso = signal<'login-error' | 'register-error' | null>(null);
   readonly aviso = signal<string | null>(null);
-  readonly confirmacion = signal<string | null>(null); // mensaje verde que se va solo ("Ruta guardada")
+  readonly confirmacion = signal<string | null>(null); // mensaje que se va solo ("Ruta guardada")
 
-  // Cálculo de rutas
-  readonly idOrigen = signal<string | null>(null);
-  readonly idDestino = signal<string | null>(null);
+  // Cálculo de rutas: origen y destino pueden ser lugares guardados o sitios sin guardar
+  readonly origen = signal<Punto | null>(null);
+  readonly destino = signal<Punto | null>(null);
   readonly rutaCalculada = signal<RutaCalculada | null>(null);
   readonly coste = signal<Coste | null>(null);
   readonly errorRuta = signal<'missing-vehicle' | 'invalid-destination' | null>(null);
   readonly rutaGuardada = signal(false);
   private ultimaPeticion: { modo: ModoTransporte; tipo: TipoRuta } | null = null;
+
+  // Buscador de lugares
+  readonly sugerencias = signal<Punto[]>([]);
+  private temporizadorBusqueda: ReturnType<typeof setTimeout> | undefined;
+  private numeroBusqueda = 0;
 
   // ---- Datos ya traducidos para las pantallas ----
   readonly perfil = computed(() => (this.usuario() ? aPerfil(this.usuario()!) : null));
@@ -57,8 +63,7 @@ export class TrazoStore {
   );
   readonly lugaresGuardados = computed(() => this.lugares().map(aLugarGuardado));
   readonly rutasGuardadas = computed(() => this.rutas().map((r) => aRutaGuardada(r, this.lugares())));
-  readonly origen = computed(() => this.lugares().find((l) => l.id === this.idOrigen()) ?? null);
-  readonly destino = computed(() => this.lugares().find((l) => l.id === this.idDestino()) ?? null);
+  readonly puntosGuardados = computed(() => this.lugares().map(aPunto));
 
   // ---- Sesión ----
   async iniciarSesion(correo: string, contrasena: string): Promise<void> {
@@ -123,8 +128,6 @@ export class TrazoStore {
     this.vehiculos.set(vehiculos);
     this.lugares.set(lugares);
     this.rutas.set(rutas);
-    this.idOrigen.set(lugares[0]?.id ?? null);
-    this.idDestino.set(lugares[1]?.id ?? null);
   }
 
   // ---- Perfil ----
@@ -145,8 +148,7 @@ export class TrazoStore {
     });
   }
 
-
-    // ---- Vehículos ----
+  // ---- Vehículos ----
   // Devuelve el nombre del error para que la pantalla lo muestre, o null si ha ido bien
   async guardarVehiculo(formulario: VehicleFormData): Promise<string | null> {
     const datos = {
@@ -182,37 +184,57 @@ export class TrazoStore {
     return true;
   }
 
-  // ---- Lugares ----
-    // Devuelven null si ha ido bien, o el mensaje de error para enseñarlo en la pantalla
-  async anadirLugarPorNombre(toponimo: string): Promise<string | null> {
-    return this.anadirLugar(() => this.api.altaLugarPorToponimo(toponimo.trim()));
+  // ---- Buscar lugares (sin guardar) ----
+  // Se llama con cada letra; solo pregunta a la API cuando el usuario para de escribir
+  buscarSugerencias(texto: string): void {
+    clearTimeout(this.temporizadorBusqueda);
+    if (texto.trim().length < 3) {
+      this.sugerencias.set([]);
+      return;
+    }
+    this.temporizadorBusqueda = setTimeout(async () => {
+      const numero = ++this.numeroBusqueda;
+      try {
+        const encontrados = await this.api.buscarLugares(texto.trim());
+        // Si mientras tanto se ha lanzado otra búsqueda, esta respuesta ya no vale
+        if (numero === this.numeroBusqueda) this.sugerencias.set(encontrados);
+      } catch (fallo) {
+        if (numero === this.numeroBusqueda) {
+          this.sugerencias.set([]);
+          this.aviso.set(mensajeDe(fallo));
+        }
+      }
+    }, ESPERA_BUSQUEDA_MS);
   }
 
-  async anadirLugarPorCoordenadas(latitud: string, longitud: string): Promise<string | null> {
-    const lat = Number(latitud.replace(',', '.'));
-    const lon = Number(longitud.replace(',', '.'));
-    if (!latitud.trim() || !longitud.trim() || Number.isNaN(lat) || Number.isNaN(lon)) return 'Coordenadas no válidas';
-    return this.anadirLugar(() => this.api.altaLugarPorCoordenadas(lat, lon));
+  limpiarSugerencias(): void {
+    clearTimeout(this.temporizadorBusqueda);
+    this.sugerencias.set([]);
   }
 
-  // Usa un punto del mapa (o tu ubicación) como origen o destino.
-  // Si ya es uno de tus lugares lo reutiliza; si no, lo da de alta por coordenadas (HU06).
-  async usarPunto(latitud: number, longitud: number, como: 'origen' | 'destino'): Promise<boolean> {
+  // Cómo se llama el sitio tocado en el mapa; si la API no lo sabe, sus coordenadas
+  async puntoDelMapa(latitud: number, longitud: number): Promise<Punto> {
     const lat = Number(latitud.toFixed(5)); // 5 decimales ≈ 1 metro
     const lon = Number(longitud.toFixed(5));
-    let lugar = this.lugares().find((l) => l.latitud === lat && l.longitud === lon);
-    if (!lugar) {
-      try {
-        const nuevo = await this.api.altaLugarPorCoordenadas(lat, lon);
-        this.lugares.update((lista) => [...lista, nuevo]);
-        lugar = nuevo;
-      } catch (fallo) {
-        this.aviso.set(mensajeDe(fallo));
-        return false;
-      }
+    try {
+      return await this.api.nombreDe(lat, lon);
+    } catch {
+      return { nombre: `${lat}, ${lon}`, latitud: lat, longitud: lon };
     }
-    (como === 'origen' ? this.idOrigen : this.idDestino).set(lugar.id);
-    return true;
+  }
+
+  // ---- Lugares guardados ----
+  // Guarda un sitio elegido en el buscador (HU06, con su nombre real)
+  async guardarLugar(punto: Punto): Promise<boolean> {
+    try {
+      const lugar = await this.api.altaLugarPorCoordenadas(punto.latitud, punto.longitud, punto.nombre);
+      this.lugares.update((lista) => [...lista, lugar]);
+      this.confirmar('Lugar guardado');
+      return true;
+    } catch (fallo) {
+      this.aviso.set(mensajeDe(fallo));
+      return false;
+    }
   }
 
   async eliminarLugar(id: string): Promise<boolean> {
@@ -222,16 +244,17 @@ export class TrazoStore {
       return false;
     }
     this.lugares.update((lista) => lista.filter((l) => l.id !== id));
-    if (this.idOrigen() === id) this.idOrigen.set(null);
-    if (this.idDestino() === id) this.idDestino.set(null);
+    // Si era el origen o el destino, se queda como sitio sin guardar
+    this.origen.update((p) => (p?.idLugar === id ? { ...p, idLugar: undefined } : p));
+    this.destino.update((p) => (p?.idLugar === id ? { ...p, idLugar: undefined } : p));
     return true;
   }
 
   // ---- Rutas ----
   intercambiarOrigenDestino(): void {
-    const origen = this.idOrigen();
-    this.idOrigen.set(this.idDestino());
-    this.idDestino.set(origen);
+    const origen = this.origen();
+    this.origen.set(this.destino());
+    this.destino.set(origen);
   }
 
   async calcularRuta(modo: ModoTransporte, tipo: TipoRuta): Promise<void> {
@@ -241,9 +264,9 @@ export class TrazoStore {
     this.errorRuta.set(null);
     this.rutaGuardada.set(false);
 
-    const origen = this.idOrigen();
-    const destino = this.idDestino();
-    if (!origen || !destino || origen === destino) {
+    const origen = this.origen();
+    const destino = this.destino();
+    if (!origen || !destino || mismoSitio(origen, destino)) {
       this.errorRuta.set('invalid-destination');
       return;
     }
@@ -267,15 +290,23 @@ export class TrazoStore {
     }
   }
 
+  // Guardar una ruta necesita que origen y destino estén guardados: si no lo están, se guardan ahora
   async guardarRutaCalculada(): Promise<void> {
     const ruta = this.rutaCalculada();
     const peticion = this.ultimaPeticion;
-    if (!ruta || !peticion || this.rutaGuardada()) return;
+    const origen = this.origen();
+    const destino = this.destino();
+    if (!ruta || !peticion || !origen || !destino || this.rutaGuardada()) return;
 
     await this.intentar(async () => {
+      const idOrigen = await this.idDeLugar(origen);
+      const idDestino = await this.idDeLugar(destino);
+      this.origen.set({ ...origen, idLugar: idOrigen });
+      this.destino.set({ ...destino, idLugar: idDestino });
+
       const guardada = await this.api.guardarRuta({
-        idOrigen: this.idOrigen()!,
-        idDestino: this.idDestino()!,
+        idOrigen,
+        idDestino,
         modo: peticion.modo,
         tipo: peticion.tipo,
         distanciaKm: ruta.distanciaKm,
@@ -284,6 +315,7 @@ export class TrazoStore {
         coste: this.coste()?.unidad === 'EUR' ? this.coste()!.valor : undefined,
       });
       this.rutas.update((lista) => [...lista, guardada]);
+      this.rutaGuardada.set(true);
       this.confirmar('Ruta guardada');
     });
   }
@@ -296,17 +328,14 @@ export class TrazoStore {
   }
 
   // ---- Ayudas ----
-  private async anadirLugar(alta: () => Promise<Lugar>): Promise<string | null> {
-    try {
-      const lugar = await alta();
-      this.lugares.update((lista) => [...lista, lugar]);
-      // Los primeros lugares se eligen solos como origen y destino
-      if (!this.idOrigen()) this.idOrigen.set(lugar.id);
-      else if (!this.idDestino()) this.idDestino.set(lugar.id);
-      return null;
-    } catch (fallo) {
-      return mensajeDe(fallo);
-    }
+  // Id del lugar guardado de un punto: el suyo, el de un lugar en el mismo sitio, o uno nuevo
+  private async idDeLugar(punto: Punto): Promise<string> {
+    if (punto.idLugar) return punto.idLugar;
+    const existente = this.lugares().find((l) => mismoSitio(l, punto));
+    if (existente) return existente.id;
+    const nuevo = await this.api.altaLugarPorCoordenadas(punto.latitud, punto.longitud, punto.nombre);
+    this.lugares.update((lista) => [...lista, nuevo]);
+    return nuevo.id;
   }
 
   // Las listas vacías la API las responde con un 404 (NoVehiclesRegistered...): para la pantalla es []
@@ -339,8 +368,13 @@ export class TrazoStore {
     this.vehiculos.set([]);
     this.lugares.set([]);
     this.rutas.set([]);
+    this.origen.set(null);
+    this.destino.set(null);
     this.rutaCalculada.set(null);
   }
+}
 
-
+// Dos sitios son el mismo si sus coordenadas coinciden (con 5 decimales, ≈ 1 metro)
+function mismoSitio(a: { latitud: number; longitud: number }, b: { latitud: number; longitud: number }): boolean {
+  return a.latitud.toFixed(5) === b.latitud.toFixed(5) && a.longitud.toFixed(5) === b.longitud.toFixed(5);
 }
