@@ -74,9 +74,27 @@ export class RutasService {
     idUsuario: string,
     punto: PuntoRuta,
   ): Promise<Coordenadas> {
-    if (punto.tipo !== 'lugar') {
-      throw new Error('No implementado: topónimos y coordenadas');
+    // Un punto del mapa: se usa tal cual si son coordenadas válidas
+    if (punto.tipo === 'coordenadas') {
+      const { latitud, longitud } = punto;
+      const valida =
+        Number.isFinite(latitud) && Number.isFinite(longitud) && Math.abs(latitud) <= 90 && Math.abs(longitud) <= 180;
+      if (!valida) {
+        throw new InvalidDestinationException();
+      }
+      return { latitud, longitud };
     }
+
+    // Un nombre ("Castelló de la Plana"): se busca con el geocodificador
+    if (punto.tipo === 'toponimo') {
+      const encontrado = await this.geocodificador.buscar(punto.toponimo);
+      if (!encontrado) {
+        throw new InvalidDestinationException();
+      }
+      return { latitud: encontrado.latitud, longitud: encontrado.longitud };
+    }
+
+    // Un lugar guardado del usuario
 
     const lugares = await this.lugares.listarDeUsuario(idUsuario);
     const lugar = lugares.find((l) => l.id === punto.idLugar);

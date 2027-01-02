@@ -24,7 +24,8 @@ export class LugaresService {
   // ###### BLOQUE 3 ###### Casos de uso (cada historia implementa el suyo)
 
   // HU06: da de alta un lugar a partir de sus coordenadas (o de un clic en el mapa)
-  async darAltaPorCoordenadas(token: string, coordenadas: Coordenadas): Promise<Lugar> {
+  // nombre: opcional; si la web ya sabe cómo se llama el sitio (buscador o mapa), se guarda con ese nombre
+  async darAltaPorCoordenadas(token: string, coordenadas: Coordenadas, nombre?: string): Promise<Lugar> {
     const usuario = await this.sesion.usuarioDeSesion(token);
     const idUsuario = usuario.id;
 
@@ -45,7 +46,7 @@ export class LugaresService {
     }
 
     return this.lugares.guardar(idUsuario, {
-      nombre: `${coordenadas.latitud}, ${coordenadas.longitud}`,
+      nombre: nombre?.trim() || `${coordenadas.latitud}, ${coordenadas.longitud}`,
       latitud: coordenadas.latitud,
       longitud: coordenadas.longitud,
     });
